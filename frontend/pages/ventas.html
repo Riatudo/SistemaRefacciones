@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ventas - Sistema de Refacciones</title>
+
+    <link rel="stylesheet" href="../css/estilos.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+  </head>
+
+  <body>
+    <aside class="menu-lateral">
+      <h2><i class="bi bi-wrench-adjustable"></i> REFACCIONES</h2>
+
+      <nav>
+        <a href="../dashboard.html"> <i class="bi bi-grid"></i> Inicio </a>
+
+        <a href="clientes.html"> <i class="bi bi-people"></i> Clientes </a>
+
+        <a href="vehiculos.html"> <i class="bi bi-car-front"></i> Vehículos </a>
+
+        <a href="refacciones.html">
+          <i class="bi bi-gear"></i>
+          <span>Refacciones</span>
+        </a>
+
+        <a href="categorias.html"> <i class="bi bi-tags"></i> Categorías </a>
+
+        <a href="inventarios.html">
+          <i class="bi bi-clipboard-data"></i> Inventarios
+        </a>
+
+        <a href="ventas.html" class="activo">
+          <i class="bi bi-cart"></i> Ventas
+        </a>
+
+        <a href="pedidos.html">
+          <i class="bi bi-clipboard-check"></i> Pedidos
+        </a>
+
+        <a href="proveedores.html"> <i class="bi bi-truck"></i> Proveedores </a>
+
+        <a href="sucursales.html">
+          <i class="bi bi-building"></i> Sucursales
+        </a>
+
+        <a href="bases-datos.html">
+          <i class="bi bi-database"></i> Bases de datos
+        </a>
+
+        <a href="monitoreo.html">
+          <i class="bi bi-activity"></i>
+          Monitoreo
+        </a>
+
+        <a href="auditoria.html">
+          <i class="bi bi-shield-check"></i> Auditoría
+        </a>
+      </nav>
+    </aside>
+
+    <main class="contenido">
+      <header class="encabezado">
+        <div>
+          <h1>Ventas</h1>
+          <p class="subtitulo">
+            Administración y registro de ventas por sucursal
+          </p>
+        </div>
+      </header>
+
+      <!-- Resumen de ventas -->
+
+      <section class="resumen-inventarios">
+        <div class="tarjeta-inventario">
+          <i class="bi bi-cart-check"></i>
+          <div>
+            <p>Total de ventas</p>
+            <h2 id="totalVentas">0</h2>
+          </div>
+        </div>
+
+        <div class="tarjeta-inventario">
+          <i class="bi bi-currency-dollar"></i>
+          <div>
+            <p>Ingresos totales</p>
+            <h2 id="totalIngresos">$0.00</h2>
+          </div>
+        </div>
+
+        <div class="tarjeta-inventario">
+          <i class="bi bi-receipt"></i>
+          <div>
+            <p>Promedio por venta</p>
+            <h2 id="promedioVentas">$0.00</h2>
+          </div>
+        </div>
+
+        <div class="tarjeta-inventario">
+          <i class="bi bi-building"></i>
+          <div>
+            <p>Sucursales con ventas</p>
+            <h2 id="sucursalesVentas">0</h2>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabla de ventas -->
+
+      <section class="panel">
+        <div class="barra-herramientas">
+          <div class="buscador">
+            <i class="bi bi-search"></i>
+
+            <input type="text" id="buscarVenta" placeholder="Buscar venta..." />
+          </div>
+
+          <select id="filtroSucursalVenta">
+            <option value="todas">Todas las sucursales</option>
+            <option value="1">Villahermosa</option>
+            <option value="2">Teapa</option>
+            <option value="3">Tacotalpa</option>
+          </select>
+
+          <button
+            type="button"
+            class="btn-primario"
+            id="btnNuevaVenta"
+            disabled
+          >
+            <i class="bi bi-plus-lg"></i> Nueva venta
+          </button>
+        </div>
+
+        <table class="tabla-registros">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Cliente</th>
+              <th>Vehículo</th>
+              <th>Placa</th>
+              <th>Sucursal</th>
+              <th>Fecha</th>
+              <th>Total</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody id="tablaVentas"></tbody>
+        </table>
+
+        <p class="total-registros">Mostrando 0 registros</p>
+      </section>
+    </main>
+
+    <!-- Ventana de detalles de venta -->
+
+    <div id="modalDetallesVenta">
+      <div class="formulario-detalles-venta">
+        <div class="encabezado-vehiculo">
+          <h2>Detalles de venta</h2>
+
+          <button type="button" id="cerrarDetallesVenta">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <p class="subtitulo">Información de la venta seleccionada.</p>
+
+        <div class="informacion-venta">
+          <p><strong>ID de venta:</strong> <span id="detalleIdVenta"></span></p>
+
+          <p>
+            <strong>Cliente:</strong> <span id="detalleClienteVenta"></span>
+          </p>
+
+          <p>
+            <strong>Vehículo:</strong> <span id="detalleVehiculoVenta"></span>
+          </p>
+
+          <p>
+            <strong>Sucursal:</strong> <span id="detalleSucursalVenta"></span>
+          </p>
+
+          <p><strong>Fecha:</strong> <span id="detalleFechaVenta"></span></p>
+        </div>
+
+        <h3>Refacciones vendidas</h3>
+
+        <table class="tabla-registros">
+          <thead>
+            <tr>
+              <th>Refacción</th>
+              <th>Cantidad</th>
+              <th>Precio unitario</th>
+              <th>Subtotal</th>
+            </tr>
+          </thead>
+
+          <tbody id="tablaDetallesVenta"></tbody>
+        </table>
+
+        <div class="total-detalles-venta">
+          <strong>Total de venta:</strong>
+          <h2 id="detalleTotalVenta">$0.00</h2>
+        </div>
+
+        <div class="acciones-vehiculo">
+          <button type="button" class="btn-primario" id="btnCerrarDetalles">
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formulario de registro de ventas -->
+
+    <div id="modalNuevaVenta" style="display: none">
+      <div class="formulario-nueva-venta">
+        <div class="encabezado-vehiculo">
+          <h2>Nueva venta</h2>
+
+          <button type="button" id="cerrarNuevaVenta">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <p class="subtitulo">Registra una nueva venta de refacciones.</p>
+
+        <form id="formNuevaVenta">
+          <!-- Información de la venta -->
+
+          <h3>Información de la venta</h3>
+
+          <div class="campo">
+            <label for="sucursalNuevaVenta">Sucursal *</label>
+
+            <select id="sucursalNuevaVenta" required>
+              <option value="">Seleccionar sucursal</option>
+              <option value="1">Villahermosa</option>
+              <option value="2">Teapa</option>
+              <option value="3">Tacotalpa</option>
+            </select>
+          </div>
+
+          <div class="campos-nueva-venta">
+            <div class="campo">
+              <label for="clienteNuevaVenta">Cliente *</label>
+
+              <select id="clienteNuevaVenta" required disabled>
+                <option value="">Seleccionar cliente</option>
+              </select>
+            </div>
+
+            <div class="campo">
+              <label for="vehiculoNuevaVenta">Vehículo *</label>
+
+              <select id="vehiculoNuevaVenta" required disabled>
+                <option value="">Seleccionar vehículo</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Selección de refacciones -->
+
+          <h3>Agregar refacciones</h3>
+
+          <div class="campo">
+            <label for="refaccionNuevaVenta">Refacción</label>
+
+            <select id="refaccionNuevaVenta" disabled>
+              <option value="">Seleccionar refacción</option>
+            </select>
+          </div>
+
+          <div class="campos-refaccion-venta">
+            <div class="campo">
+              <label for="precioNuevaVenta">Precio unitario</label>
+
+              <input type="text" id="precioNuevaVenta" value="$0.00" readonly />
+            </div>
+
+            <div class="campo">
+              <label for="existenciaNuevaVenta"> Existencia disponible </label>
+
+              <input
+                type="number"
+                id="existenciaNuevaVenta"
+                value="0"
+                readonly
+              />
+            </div>
+
+            <div class="campo">
+              <label for="cantidadNuevaVenta">Cantidad</label>
+
+              <input
+                type="number"
+                id="cantidadNuevaVenta"
+                min="1"
+                step="1"
+                value="1"
+                disabled
+              />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn-primario"
+            id="btnAgregarRefaccionVenta"
+            disabled
+          >
+            <i class="bi bi-plus-lg"></i> Agregar refacción
+          </button>
+
+          <!-- Refacciones agregadas a la venta -->
+
+          <h3 class="titulo-refacciones-venta">Refacciones agregadas</h3>
+
+          <div class="tabla-nueva-venta">
+            <table class="tabla-registros">
+              <thead>
+                <tr>
+                  <th>Refacción</th>
+                  <th>Cantidad</th>
+                  <th>Precio unitario</th>
+                  <th>Subtotal</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+
+              <tbody id="tablaNuevaVenta">
+                <tr>
+                  <td colspan="5">No se han agregado refacciones.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Total de la venta -->
+
+          <div class="total-detalles-venta">
+            <strong>Total de venta:</strong>
+            <h2 id="importeNuevaVenta">$0.00</h2>
+          </div>
+
+          <!-- Botones del formulario -->
+
+          <div class="acciones-vehiculo">
+            <button
+              type="button"
+              class="btn-secundario"
+              id="cancelarNuevaVenta"
+            >
+              Cancelar
+            </button>
+
+            <button
+              type="submit"
+              class="btn-primario"
+              id="btnRegistrarVenta"
+              disabled
+            >
+              <i class="bi bi-check-lg"></i> Registrar venta
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+  </body>
+</html>

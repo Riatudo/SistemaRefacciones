@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Refacciones | Sistema de Refacciones</title>
+    <link rel="stylesheet" href="../css/estilos.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+  </head>
+
+  <body>
+    <!-- Menú lateral -->
+    <aside class="menu-lateral">
+      <h2><i class="bi bi-wrench-adjustable"></i> REFACCIONES</h2>
+
+      <nav>
+        <a href="../dashboard.html"> <i class="bi bi-grid"></i> Inicio </a>
+
+        <a href="clientes.html"> <i class="bi bi-people"></i> Clientes </a>
+
+        <a href="vehiculos.html"> <i class="bi bi-car-front"></i> Vehículos </a>
+
+        <a href="refacciones.html" class="activo">
+          <i class="bi bi-gear"></i> Refacciones
+        </a>
+
+        <a href="categorias.html"> <i class="bi bi-tags"></i> Categorías </a>
+
+        <a href="inventarios.html">
+          <i class="bi bi-clipboard-data"></i> Inventarios
+        </a>
+
+        <a href="ventas.html"> <i class="bi bi-cart"></i> Ventas </a>
+
+        <a href="pedidos.html">
+          <i class="bi bi-clipboard-check"></i> Pedidos
+        </a>
+
+        <a href="proveedores.html"> <i class="bi bi-truck"></i> Proveedores </a>
+
+        <a href="sucursales.html">
+          <i class="bi bi-building"></i> Sucursales
+        </a>
+
+        <a href="bases-datos.html">
+          <i class="bi bi-database"></i> Bases de datos
+        </a>
+
+        <a href="monitoreo.html"> <i class="bi bi-activity"></i> Monitoreo </a>
+
+        <a href="auditoria.html">
+          <i class="bi bi-shield-check"></i> Auditoría
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Contenido principal -->
+    <main class="contenido">
+      <header class="encabezado">
+        <div>
+          <h1>Refacciones</h1>
+          <p class="subtitulo">Administración del catálogo de refacciones</p>
+        </div>
+      </header>
+
+      <!-- Tarjetas de resumen -->
+      <section class="resumen-inventarios">
+        <div class="tarjeta-inventario">
+          <i class="bi bi-gear"></i>
+          <div>
+            <p>Total de refacciones</p>
+            <h2 id="totalRefacciones">0</h2>
+          </div>
+        </div>
+
+        <div class="tarjeta-inventario">
+          <i class="bi bi-tags"></i>
+          <div>
+            <p>Categorías asociadas</p>
+            <h2 id="totalCategoriasRefacciones">0</h2>
+          </div>
+        </div>
+
+        <div class="tarjeta-inventario">
+          <i class="bi bi-truck"></i>
+          <div>
+            <p>Proveedores asociados</p>
+            <h2 id="totalProveedoresRefacciones">0</h2>
+          </div>
+        </div>
+
+        <div class="tarjeta-inventario">
+          <i class="bi bi-database"></i>
+          <div>
+            <p>Nodos consultados</p>
+            <h2 id="nodosRefacciones">0</h2>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel de refacciones -->
+      <section class="panel">
+        <div class="barra-herramientas">
+          <div class="buscador">
+            <i class="bi bi-search"></i>
+
+            <input
+              type="text"
+              id="buscarRefaccion"
+              placeholder="Buscar refacción..."
+            />
+          </div>
+
+          <button type="button" class="btn-primario" id="nuevaRefaccion">
+            <i class="bi bi-plus-lg"></i> Nueva refacción
+          </button>
+        </div>
+
+        <!-- Tabla de refacciones -->
+        <div class="refacciones-tabla-contenedor">
+          <table class="tabla-registros">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Refacción</th>
+                <th>Descripción</th>
+                <th>Categoría</th>
+                <th>Proveedor</th>
+                <th>Precio</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+
+            <tbody id="tablaRefacciones"></tbody>
+          </table>
+        </div>
+
+        <p id="estadoRefacciones" role="status"></p>
+      </section>
+    </main>
+
+    <!-- Modal para registrar y editar refacciones -->
+    <dialog id="modalRefaccion" class="modal-refaccion">
+      <div class="modal-refaccion-encabezado">
+        <h2 id="tituloModalRefaccion">Nueva refacción</h2>
+
+        <button type="button" id="cerrarModalRefaccion">&times;</button>
+      </div>
+
+      <form id="formularioRefaccion">
+        <input type="hidden" id="idRefaccion" />
+
+        <div class="campo-refaccion">
+          <label for="nombreRefaccion">Nombre</label>
+          <input type="text" id="nombreRefaccion" maxlength="120" required />
+        </div>
+
+        <div class="campo-refaccion">
+          <label for="descripcionRefaccion">Descripción</label>
+          <textarea id="descripcionRefaccion" rows="3"></textarea>
+        </div>
+
+        <div class="campo-refaccion">
+          <label for="categoriaRefaccion">Categoría</label>
+          <select id="categoriaRefaccion" required>
+            <option value="">Seleccionar categoría</option>
+          </select>
+        </div>
+
+        <div class="campo-refaccion">
+          <label for="proveedorRefaccion">Proveedor</label>
+          <select id="proveedorRefaccion" required>
+            <option value="">Seleccionar proveedor</option>
+          </select>
+        </div>
+
+        <div class="campo-refaccion">
+          <label for="precioRefaccion">Precio</label>
+          <input
+            type="number"
+            id="precioRefaccion"
+            min="0"
+            max="99999999.99"
+            step="0.01"
+            required
+          />
+        </div>
+
+        <div class="campo-refaccion" id="campoStockMinimo">
+          <label for="stockMinimoRefaccion">Stock mínimo</label>
+          <input
+            type="number"
+            id="stockMinimoRefaccion"
+            min="0"
+            step="1"
+            value="5"
+            required
+          />
+        </div>
+
+        <p id="mensajeFormularioRefaccion" role="status"></p>
+
+        <div class="modal-refaccion-acciones">
+          <button type="button" id="cancelarRefaccion">Cancelar</button>
+
+          <button type="submit" class="btn-primario">Guardar refacción</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="../js/app.js"></script>
+  </body>
+</html>

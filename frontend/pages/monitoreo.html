@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Monitoreo - Sistema de Refacciones</title>
+
+    <link rel="stylesheet" href="../css/estilos.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+  </head>
+
+  <body>
+    <aside class="menu-lateral">
+      <h2><i class="bi bi-wrench-adjustable"></i> REFACCIONES</h2>
+
+      <nav>
+        <a href="../dashboard.html"> <i class="bi bi-grid"></i> Inicio </a>
+
+        <a href="clientes.html"> <i class="bi bi-people"></i> Clientes </a>
+
+        <a href="vehiculos.html"> <i class="bi bi-car-front"></i> Vehículos </a>
+
+        <a href="refacciones.html">
+          <i class="bi bi-gear"></i>
+          <span>Refacciones</span>
+        </a>
+
+        <a href="categorias.html"> <i class="bi bi-tags"></i> Categorías </a>
+
+        <a href="inventarios.html">
+          <i class="bi bi-clipboard-data"></i> Inventarios
+        </a>
+
+        <a href="ventas.html"> <i class="bi bi-cart"></i> Ventas </a>
+
+        <a href="pedidos.html">
+          <i class="bi bi-clipboard-check"></i> Pedidos
+        </a>
+
+        <a href="proveedores.html"> <i class="bi bi-truck"></i> Proveedores </a>
+
+        <a href="sucursales.html">
+          <i class="bi bi-building"></i> Sucursales
+        </a>
+
+        <a href="bases-datos.html">
+          <i class="bi bi-database"></i> Bases de datos
+        </a>
+
+        <a href="monitoreo.html" class="activo">
+          <i class="bi bi-activity"></i> Monitoreo
+        </a>
+
+        <a href="auditoria.html">
+          <i class="bi bi-shield-check"></i> Auditoría
+        </a>
+      </nav>
+    </aside>
+
+    <main class="contenido">
+      <header class="encabezado">
+        <div>
+          <h1>Monitoreo</h1>
+          <p class="subtitulo">
+            Supervisión del estado y rendimiento de los nodos del sistema
+            distribuido
+          </p>
+        </div>
+      </header>
+
+      <!-- Resumen de monitoreo -->
+
+      <section class="resumen-inventarios">
+        <div class="tarjeta-inventario">
+          <i class="bi bi-database"></i>
+          <div>
+            <p>Total de nodos</p>
+            <h2 id="totalNodosMonitoreo">0</h2>
+          </div>
+        </div>
+
+        <div class="tarjeta-inventario">
+          <i class="bi bi-check-circle"></i>
+          <div>
+            <p>Nodos conectados</p>
+            <h2 id="nodosConectadosMonitoreo">0</h2>
+          </div>
+        </div>
+
+        <div class="tarjeta-inventario">
+          <i class="bi bi-x-circle"></i>
+          <div>
+            <p>Nodos desconectados</p>
+            <h2 id="nodosDesconectadosMonitoreo">0</h2>
+          </div>
+        </div>
+
+        <div class="tarjeta-inventario">
+          <i class="bi bi-activity"></i>
+          <div>
+            <p>Disponibilidad actual</p>
+            <h2 id="disponibilidadMonitoreo">--%</h2>
+          </div>
+        </div>
+      </section>
+
+      <!-- Estado de los nodos -->
+
+      <section class="panel">
+        <div class="barra-herramientas">
+          <div>
+            <h2>Estado de los nodos</h2>
+            <p class="subtitulo">Actualización automática cada 10 segundos</p>
+          </div>
+
+          <button
+            type="button"
+            class="btn-primario"
+            id="btnActualizarMonitoreo"
+          >
+            <i class="bi bi-arrow-clockwise"></i> Actualizar
+          </button>
+        </div>
+
+        <table class="tabla-registros">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Sucursal</th>
+              <th>Nodo</th>
+              <th>Puerto</th>
+              <th>Tiempo de respuesta</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+
+          <tbody id="tablaMonitoreo"></tbody>
+        </table>
+
+        <p class="total-registros" id="ultimaConsultaMonitoreo">
+          Última consulta: Pendiente
+        </p>
+      </section>
+
+      <!-- Rendimiento de los nodos -->
+
+      <section class="panel">
+        <h2>Tiempo de respuesta por nodo</h2>
+
+        <div id="graficaMonitoreo" class="grafica-monitoreo"></div>
+      </section>
+    </main>
+
+    <script src="../js/app.js"></script>
+  </body>
+</html>

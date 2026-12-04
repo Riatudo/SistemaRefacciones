@@ -1,179 +1,221 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sistema de Refacciones</title>
-    <link rel="stylesheet" href="css/estilos.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-</head>
-<body>
+    <link rel="stylesheet" href="css/estilos.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+  </head>
+  <body>
+    <aside class="menu-lateral">
+      <h2><i class="bi bi-wrench-adjustable"></i> REFACCIONES</h2>
 
-   
-<aside class="menu-lateral">
-    <h2><i class="bi bi-wrench-adjustable"></i> REFACCIONES</h2>
-
-    <nav>
+      <nav>
         <a href="dashboard.html" class="activo">
-            <i class="bi bi-grid"></i> Inicio
+          <i class="bi bi-grid"></i> Inicio
         </a>
 
         <a href="pages/clientes.html">
-            <i class="bi bi-people"></i> Clientes
+          <i class="bi bi-people"></i> Clientes
         </a>
 
         <a href="pages/vehiculos.html">
-            <i class="bi bi-car-front"></i> Vehículos
+          <i class="bi bi-car-front"></i> Vehículos
         </a>
 
-        <a href="#">
-            <i class="bi bi-box-seam"></i> Refacciones
+        <a href="pages/refacciones.html">
+          <i class="bi bi-gear"></i> Refacciones
         </a>
 
-        <a href="#">
-            <i class="bi bi-tags"></i> Categorías
+        <a href="pages/categorias.html">
+          <i class="bi bi-tags"></i> Categorías
         </a>
 
-        <a href="#">
-            <i class="bi bi-clipboard-data"></i> Inventarios
+        <a href="pages/inventarios.html">
+          <i class="bi bi-clipboard-data"></i> Inventarios
         </a>
 
-        <a href="#">
-            <i class="bi bi-cart"></i> Ventas
+        <a href="pages/ventas.html"> <i class="bi bi-cart"></i> Ventas </a>
+
+        <a href="pages/pedidos.html">
+          <i class="bi bi-clipboard-check"></i> Pedidos
         </a>
 
-        <a href="#">
-            <i class="bi bi-clipboard-check"></i> Pedidos
+        <a href="pages/proveedores.html">
+          <i class="bi bi-truck"></i> Proveedores
         </a>
 
-        <a href="#">
-            <i class="bi bi-truck"></i> Proveedores
+        <a href="pages/sucursales.html">
+          <i class="bi bi-building"></i> Sucursales
         </a>
 
-        <a href="#">
-            <i class="bi bi-building"></i> Sucursales
+        <a href="pages/bases-datos.html">
+          <i class="bi bi-database"></i> Bases de datos
         </a>
 
-        <a href="#">
-            <i class="bi bi-database"></i> Bases de datos
+        <a href="pages/monitoreo.html">
+          <i class="bi bi-activity"></i> Monitoreo
         </a>
 
-        <a href="#">
-            <i class="bi bi-activity"></i> Monitoreo
+        <a href="pages/auditoria.html">
+          <i class="bi bi-shield-check"></i> Auditoría
         </a>
-
-        <a href="#">
-            <i class="bi bi-shield-check"></i> Auditoría
-        </a>
-    </nav>
-</aside>
-
+      </nav>
+    </aside>
 
     <main class="contenido">
+      <header class="encabezado">
+        <div>
+          <h1>Panel general</h1>
+          <p class="subtitulo">Resumen general del sistema de refacciones</p>
+        </div>
 
-        <header class="encabezado">
-            <h1>Panel general</h1>
+        <select id="sucursal">
+          <option value="todos">Todas las sucursales</option>
+          <option value="1">Villahermosa</option>
+          <option value="2">Teapa</option>
+          <option value="3">Tacotalpa</option>
+        </select>
+      </header>
 
-            <select id="sucursal">
-                <option value="todos">Todas las sucursales</option>
-                <option value="1">Villahermosa</option>
-                <option value="2">Teapa</option>
-                <option value="3">Tacotalpa</option>
-            </select>
-        </header>
+      <!-- Tarjetas de resumen -->
+      <section class="resumen-dashboard">
+        <div class="tarjeta-inventario">
+          <i class="bi bi-people"></i>
+          <div>
+            <p>Total de clientes</p>
+            <h2 id="dashboardClientes">0</h2>
+          </div>
+        </div>
 
-        <section class="tarjetas">
+        <div class="tarjeta-inventario">
+          <i class="bi bi-car-front"></i>
+          <div>
+            <p>Vehículos registrados</p>
+            <h2 id="dashboardVehiculos">0</h2>
+          </div>
+        </div>
 
-            <div class="tarjeta">
-                <p>Sucursales</p>
-                <h2>3</h2>
-            </div>
+        <div class="tarjeta-inventario">
+          <i class="bi bi-gear"></i>
+          <div>
+            <p>Total de refacciones</p>
+            <h2 id="dashboardRefacciones">0</h2>
+          </div>
+        </div>
 
-            <div class="tarjeta">
-                <p>Refacciones</p>
-                <h2>5</h2>
-            </div>
+        <div class="tarjeta-inventario">
+          <i class="bi bi-tags"></i>
+          <div>
+            <p>Categorías</p>
+            <h2 id="dashboardCategorias">0</h2>
+          </div>
+        </div>
 
-            <div class="tarjeta">
-                <p>Clientes</p>
-                <h2>2</h2>
-            </div>
+        <div class="tarjeta-inventario">
+          <i class="bi bi-cart"></i>
+          <div>
+            <p>Ventas realizadas</p>
+            <h2 id="dashboardVentas">0</h2>
+          </div>
+        </div>
 
-            <div class="tarjeta">
-                <p>Ventas</p>
-                <h2>2</h2>
-            </div>
+        <div class="tarjeta-inventario">
+          <i class="bi bi-clipboard-check"></i>
+          <div>
+            <p>Pedidos pendientes</p>
+            <h2 id="dashboardPedidos">0</h2>
+          </div>
+        </div>
 
-        </section>
+        <div class="tarjeta-inventario">
+          <i class="bi bi-exclamation-triangle"></i>
+          <div>
+            <p>Productos con stock bajo</p>
+            <h2 id="dashboardStockBajo">0</h2>
+          </div>
+        </div>
 
-        <section class="panel">
-            <h2>Estado de los nodos</h2>
+        <div class="tarjeta-inventario">
+          <i class="bi bi-building"></i>
+          <div>
+            <p>Sucursales</p>
+            <h2 id="dashboardSucursales">0</h2>
+          </div>
+        </div>
+      </section>
 
-            <div class="nodo">
-                <div>
-                    <h3>Villahermosa</h3>
-                    <p>Puerto 5433</p>
-                </div>
-                <span>Sin verificar</span>
-            </div>
+      <!-- Advertencia de conexión -->
+      <div id="avisoDashboard" class="aviso-dashboard" hidden></div>
 
-            <div class="nodo">
-                <div>
-                    <h3>Teapa</h3>
-                    <p>Puerto 5434</p>
-                </div>
-                <span>Sin verificar</span>
-            </div>
+      <!-- Estado de los nodos -->
+      <section class="panel">
+        <div class="encabezado-panel-dashboard">
+          <h2>Estado de los nodos</h2>
 
-            <div class="nodo">
-                <div>
-                    <h3>Tacotalpa</h3>
-                    <p>Puerto 5435</p>
-                </div>
-                <span>Sin verificar</span>
-            </div>
-        </section>
+          <button type="button" class="btn-primario" id="actualizarDashboard">
+            <i class="bi bi-arrow-clockwise"></i> Actualizar
+          </button>
+        </div>
 
+        <div id="dashboardNodos"></div>
+      </section>
 
-<section class="panel catalogo">
-    <h2>Catálogo de refacciones</h2>
+      <!-- Gráficas -->
+      <section class="graficas-dashboard">
+        <div class="panel">
+          <h2>Ventas por sucursal</h2>
 
-    <table>
-        <thead>
+          <div class="contenedor-grafica">
+            <canvas id="graficaVentasDashboard"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Refacciones por categoría</h2>
+
+          <div class="contenedor-grafica">
+            <canvas id="graficaCategoriasDashboard"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Catálogo de refacciones -->
+      <section class="panel catalogo">
+        <div class="encabezado-panel-dashboard">
+          <h2>Catálogo de refacciones</h2>
+
+          <a href="pages/refacciones.html" class="enlace-dashboard">
+            Ver catálogo completo
+            <i class="bi bi-arrow-right"></i>
+          </a>
+        </div>
+
+        <table class="tabla-registros">
+          <thead>
             <tr>
-                <th>Producto</th>
-                <th>Precio</th>
+              <th>ID</th>
+              <th>Refacción</th>
+              <th>Categoría</th>
+              <th>Proveedor</th>
+              <th>Precio</th>
             </tr>
-        </thead>
+          </thead>
 
-        <tbody>
-            <tr>
-                <td>Balatas delanteras</td>
-                <td>$850.00</td>
-            </tr>
-            <tr>
-                <td>Filtro de aceite</td>
-                <td>$180.00</td>
-            </tr>
-            <tr>
-                <td>Bujía</td>
-                <td>$120.00</td>
-            </tr>
-            <tr>
-                <td>Amortiguador</td>
-                <td>$1,450.00</td>
-            </tr>
-            <tr>
-                <td>Disco de freno</td>
-                <td>$950.00</td>
-            </tr>
-        </tbody>
-    </table>
-</section>
+          <tbody id="tablaDashboardRefacciones"></tbody>
+        </table>
 
+        <p class="total-registros" id="totalDashboardRefacciones">
+          Mostrando 0 refacciones
+        </p>
+      </section>
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="js/app.js"></script>
-</body>
+  </body>
 </html>

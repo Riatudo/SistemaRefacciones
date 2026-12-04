@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Proveedores - Sistema de Refacciones</title>
+
+    <link rel="stylesheet" href="../css/estilos.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+  </head>
+
+  <body>
+    <aside class="menu-lateral">
+      <h2><i class="bi bi-wrench-adjustable"></i> REFACCIONES</h2>
+
+      <nav>
+        <a href="../dashboard.html"> <i class="bi bi-grid"></i> Inicio </a>
+
+        <a href="clientes.html"> <i class="bi bi-people"></i> Clientes </a>
+
+        <a href="vehiculos.html"> <i class="bi bi-car-front"></i> Vehículos </a>
+
+        <a href="refacciones.html">
+          <i class="bi bi-gear"></i>
+          <span>Refacciones</span>
+        </a>
+
+        <a href="categorias.html"> <i class="bi bi-tags"></i> Categorías </a>
+
+        <a href="inventarios.html">
+          <i class="bi bi-clipboard-data"></i> Inventarios
+        </a>
+
+        <a href="ventas.html"> <i class="bi bi-cart"></i> Ventas </a>
+
+        <a href="pedidos.html">
+          <i class="bi bi-clipboard-check"></i> Pedidos
+        </a>
+
+        <a href="proveedores.html" class="activo">
+          <i class="bi bi-truck"></i> Proveedores
+        </a>
+
+        <a href="sucursales.html">
+          <i class="bi bi-building"></i> Sucursales
+        </a>
+
+        <a href="bases-datos.html">
+          <i class="bi bi-database"></i> Bases de datos
+        </a>
+
+        <a href="monitoreo.html">
+          <i class="bi bi-activity"></i>
+          Monitoreo
+        </a>
+
+        <a href="auditoria.html">
+          <i class="bi bi-shield-check"></i> Auditoría
+        </a>
+      </nav>
+    </aside>
+
+    <main class="contenido">
+      <header class="encabezado">
+        <div>
+          <h1>Proveedores</h1>
+          <p class="subtitulo">
+            Administración de proveedores de las sucursales
+          </p>
+        </div>
+      </header>
+
+      <!-- Resumen de proveedores -->
+
+      <section class="resumen-inventarios">
+        <div class="tarjeta-inventario">
+          <i class="bi bi-truck"></i>
+          <div>
+            <p>Total de proveedores</p>
+            <h2 id="totalProveedores">0</h2>
+          </div>
+        </div>
+
+        <div class="tarjeta-inventario">
+          <i class="bi bi-telephone"></i>
+          <div>
+            <p>Proveedores con teléfono</p>
+            <h2 id="proveedoresTelefono">0</h2>
+          </div>
+        </div>
+
+        <div class="tarjeta-inventario">
+          <i class="bi bi-envelope"></i>
+          <div>
+            <p>Proveedores con correo</p>
+            <h2 id="proveedoresCorreo">0</h2>
+          </div>
+        </div>
+
+        <div class="tarjeta-inventario">
+          <i class="bi bi-database"></i>
+          <div>
+            <p>Nodos consultados</p>
+            <h2 id="nodosProveedores">0</h2>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabla de proveedores -->
+
+      <section class="panel">
+        <div class="barra-herramientas">
+          <div class="buscador">
+            <i class="bi bi-search"></i>
+
+            <input
+              type="text"
+              id="buscarProveedor"
+              placeholder="Buscar proveedor..."
+            />
+          </div>
+
+          <button type="button" class="btn-primario" id="btnNuevoProveedor">
+            <i class="bi bi-plus-lg"></i> Nuevo proveedor
+          </button>
+        </div>
+
+        <table class="tabla-registros">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Proveedor</th>
+              <th>Teléfono</th>
+              <th>Correo electrónico</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody id="tablaProveedores"></tbody>
+        </table>
+
+        <p class="total-registros" id="totalRegistrosProveedores">
+          Mostrando 0 proveedores
+        </p>
+      </section>
+    </main>
+
+    <!-- Formulario para registrar y editar proveedores -->
+
+    <dialog id="modalProveedor" class="modal-pedido">
+      <h2 id="tituloModalProveedor">Nuevo proveedor</h2>
+
+      <p id="descripcionModalProveedor">Complete los datos del proveedor.</p>
+
+      <form id="formProveedor">
+        <input type="hidden" id="idProveedor" />
+
+        <label for="nombreProveedor">Nombre del proveedor</label>
+        <input
+          type="text"
+          id="nombreProveedor"
+          maxlength="120"
+          placeholder="Ingrese el nombre del proveedor"
+          required
+        />
+
+        <label for="telefonoProveedor">Teléfono</label>
+        <input
+          type="tel"
+          id="telefonoProveedor"
+          maxlength="20"
+          placeholder="Ingrese el número de teléfono"
+        />
+
+        <label for="correoProveedor">Correo electrónico</label>
+        <input
+          type="email"
+          id="correoProveedor"
+          maxlength="120"
+          placeholder="Ingrese el correo electrónico"
+        />
+
+        <div class="acciones-modal-pedido">
+          <button type="button" id="btnCancelarProveedor">Cancelar</button>
+
+          <button type="submit" id="btnGuardarProveedor">
+            Guardar proveedor
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="../js/app.js"></script>
+  </body>
+</html>

@@ -1,36 +1,88 @@
 const express = require("express");
-const cors = require("cors");
+const path = require("node:path");
 const { nodo1, nodo2, nodo3 } = require("./db");
+const authRoutes = require("./auth");
+const middlewareSesion = require("./sesiones");
+const { verificarAutenticacion } = require("./middlewareAuth");
+
+const {
+  soloAdministrador,
+  verificarSucursal,
+} = require("./middlewarePermisos");
 
 const app = express();
 
-app.use(cors());
+// Solo mismo origen para solicitudes de navegador que modifican datos.
+app.use((req, res, next) => {
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    const origin = req.get("Origin");
+    if (req.get("Sec-Fetch-Site") === "cross-site" ||
+        (origin && origin !== `${req.protocol}://${req.get("host")}`)) {
+      return res.status(403).json({ mensaje: "Origen no autorizado" });
+    }
+    if (req.path.startsWith("/api/") && !req.is("application/json")) {
+      return res.status(415).json({ mensaje: "Se requiere JSON" });
+    }
+  }
+  next();
+});
 app.use(express.json());
+app.use(middlewareSesion);
+app.use("/api/auth", authRoutes);
 
-// Prueba de conexión con los tres nodos
+app.use("/api", verificarAutenticacion);
+
+// Prueba de conexión según el rol y la sucursal
 app.get("/api/conexion", async (req, res) => {
   try {
-    await nodo1.query("SELECT 1");
-    await nodo2.query("SELECT 1");
-    await nodo3.query("SELECT 1");
+    const { rol, id_sucursal } = req.usuario;
 
-    res.json({
+    // El administrador puede consultar los tres nodos
+    if (rol === "ADMINISTRADOR") {
+      await nodo1.query("SELECT 1");
+      await nodo2.query("SELECT 1");
+      await nodo3.query("SELECT 1");
+
+      return res.json({
+        mensaje: "Conexion exitosa",
+        Villahermosa: "Conectado",
+        Teapa: "Conectado",
+        Tacotalpa: "Conectado",
+      });
+    }
+
+    // El empleado solo puede consultar su nodo asignado
+    const nodos = {
+      1: { conexion: nodo1, nombre: "Villahermosa" },
+      2: { conexion: nodo2, nombre: "Teapa" },
+      3: { conexion: nodo3, nombre: "Tacotalpa" },
+    };
+
+    if (rol !== "EMPLEADO" || ![1, 2, 3].includes(id_sucursal)) {
+      return res.status(403).json({
+        mensaje: "Acceso no autorizado",
+      });
+    }
+
+    const nodo = nodos[id_sucursal];
+
+    await nodo.conexion.query("SELECT 1");
+
+    return res.json({
       mensaje: "Conexion exitosa",
-      Villahermosa: "Conectado",
-      Teapa: "Conectado",
-      Tacotalpa: "Conectado",
+      [nodo.nombre]: "Conectado",
     });
   } catch (error) {
     console.error(error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       mensaje: "Error de conexion",
     });
   }
 });
 
 // Consultar clientes por sucursal
-app.get("/api/clientes/:sucursal", async (req, res) => {
+app.get("/api/clientes/:sucursal", verificarSucursal, async (req, res) => {
   const sucursal = req.params.sucursal;
 
   const nodos = {
@@ -64,28 +116,51 @@ app.get("/api/clientes/:sucursal", async (req, res) => {
   }
 });
 
-// Verificar permisos de clientes
+// Verificar permisos de clientes según el usuario
 app.get("/api/permisos/clientes", async (req, res) => {
   try {
-    const resultado = await nodo1.query(`
-            SELECT
-                has_table_privilege('public.clientes', 'SELECT') AS consultar,
-                has_table_privilege('public.clientes', 'INSERT') AS registrar,
-                has_table_privilege('public.clientes', 'UPDATE') AS actualizar,
-                has_table_privilege('public.clientes', 'DELETE') AS eliminar
-        `);
+    const { rol, id_sucursal } = req.usuario;
 
-    res.json(resultado.rows[0]);
+    const nodos = {
+      1: nodo1,
+      2: nodo2,
+      3: nodo3,
+    };
+
+    let nodo;
+
+    if (rol === "ADMINISTRADOR") {
+      nodo = nodo1;
+    } else if (rol === "EMPLEADO" && [1, 2, 3].includes(id_sucursal)) {
+      nodo = nodos[id_sucursal];
+    } else {
+      return res.status(403).json({
+        mensaje: "Acceso no autorizado",
+      });
+    }
+
+    const resultado = await nodo.query(`
+      SELECT
+        has_table_privilege('public.clientes', 'SELECT') AS consultar,
+        has_table_privilege('public.clientes', 'INSERT') AS registrar,
+        has_table_privilege('public.clientes', 'UPDATE') AS actualizar
+    `);
+
+    return res.json({
+      ...resultado.rows[0],
+      eliminar: false,
+    });
   } catch (error) {
     console.error(error.message);
-    res.status(500).json({
+
+    return res.status(500).json({
       mensaje: "Error al consultar permisos",
     });
   }
 });
 
 // Registrar cliente por sucursal
-app.post("/api/clientes/:sucursal", async (req, res) => {
+app.post("/api/clientes/:sucursal", verificarSucursal, async (req, res) => {
   const sucursal = req.params.sucursal;
 
   const nodos = {
@@ -146,7 +221,7 @@ app.post("/api/clientes/:sucursal", async (req, res) => {
 });
 
 // Actualizar cliente por sucursal
-app.put("/api/clientes/:sucursal/:id", async (req, res) => {
+app.put("/api/clientes/:sucursal/:id", verificarSucursal, async (req, res) => {
   const { sucursal, id } = req.params;
 
   const nodos = {
@@ -218,7 +293,7 @@ app.put("/api/clientes/:sucursal/:id", async (req, res) => {
 
 // Consultar vehículos por sucursal
 
-app.get("/api/vehiculos/:sucursal", async (req, res) => {
+app.get("/api/vehiculos/:sucursal", verificarSucursal, async (req, res) => {
   const { sucursal } = req.params;
 
   const nodos = {
@@ -264,7 +339,7 @@ app.get("/api/vehiculos/:sucursal", async (req, res) => {
 
 // Registrar vehículo por sucursal
 
-app.post("/api/vehiculos/:sucursal", async (req, res) => {
+app.post("/api/vehiculos/:sucursal", verificarSucursal, async (req, res) => {
   const { sucursal } = req.params;
 
   const nodos = {
@@ -362,7 +437,7 @@ app.post("/api/vehiculos/:sucursal", async (req, res) => {
 
 // Actualizar vehículo por sucursal
 
-app.put("/api/vehiculos/:sucursal/:id", async (req, res) => {
+app.put("/api/vehiculos/:sucursal/:id", verificarSucursal, async (req, res) => {
   const { sucursal, id } = req.params;
 
   const nodos = {
@@ -476,7 +551,7 @@ app.put("/api/vehiculos/:sucursal/:id", async (req, res) => {
 // Consultar refacciones por sucursal
 
 // Consultar categorías por sucursal
-app.get("/api/categorias/:sucursal", async (req, res) => {
+app.get("/api/categorias/:sucursal", verificarSucursal, async (req, res) => {
   const { sucursal } = req.params;
 
   const nodos = {
@@ -514,7 +589,7 @@ app.get("/api/categorias/:sucursal", async (req, res) => {
 });
 
 // Registrar categorías en los tres nodos
-app.post("/api/categorias", async (req, res) => {
+app.post("/api/categorias", soloAdministrador, async (req, res) => {
   const { nombre, descripcion } = req.body;
 
   if (
@@ -606,7 +681,7 @@ app.post("/api/categorias", async (req, res) => {
 });
 
 // Editar categorías en los tres nodos
-app.put("/api/categorias/:id", async (req, res) => {
+app.put("/api/categorias/:id", soloAdministrador, async (req, res) => {
   const id = Number(req.params.id);
   const { nombre, descripcion } = req.body;
 
@@ -725,7 +800,7 @@ app.put("/api/categorias/:id", async (req, res) => {
   }
 });
 
-app.get("/api/refacciones/:sucursal", async (req, res) => {
+app.get("/api/refacciones/:sucursal", verificarSucursal, async (req, res) => {
   const { sucursal } = req.params;
 
   const nodos = {
@@ -772,7 +847,7 @@ app.get("/api/refacciones/:sucursal", async (req, res) => {
 });
 
 // Registrar refacciones en los tres nodos
-app.post("/api/refacciones", async (req, res) => {
+app.post("/api/refacciones", soloAdministrador, async (req, res) => {
   const {
     nombre,
     descripcion,
@@ -889,7 +964,7 @@ app.post("/api/refacciones", async (req, res) => {
 });
 
 // Actualizar refacciones en los tres nodos
-app.put("/api/refacciones/:id", async (req, res) => {
+app.put("/api/refacciones/:id", soloAdministrador, async (req, res) => {
   const { id } = req.params;
 
   const { nombre, descripcion, precio, id_categoria, id_proveedor } = req.body;
@@ -1023,7 +1098,7 @@ app.put("/api/refacciones/:id", async (req, res) => {
 });
 
 // Consultar inventarios por sucursal
-app.get("/api/inventarios/:sucursal", async (req, res) => {
+app.get("/api/inventarios/:sucursal", verificarSucursal, async (req, res) => {
   const { sucursal } = req.params;
 
   const nodos = {
@@ -1069,72 +1144,77 @@ app.get("/api/inventarios/:sucursal", async (req, res) => {
 });
 
 // Actualizar existencia de inventario
-app.patch("/api/inventarios/:sucursal/:id", async (req, res) => {
-  const { sucursal, id } = req.params;
-  const { existencia } = req.body;
+app.patch(
+  "/api/inventarios/:sucursal/:id",
+  soloAdministrador,
+  verificarSucursal,
+  async (req, res) => {
+    const { sucursal, id } = req.params;
+    const { existencia } = req.body;
 
-  const nodos = {
-    1: nodo1,
-    2: nodo2,
-    3: nodo3,
-  };
+    const nodos = {
+      1: nodo1,
+      2: nodo2,
+      3: nodo3,
+    };
 
-  if (!["1", "2", "3"].includes(sucursal)) {
-    return res.status(400).json({
-      mensaje: "Sucursal no válida",
-    });
-  }
+    if (!["1", "2", "3"].includes(sucursal)) {
+      return res.status(400).json({
+        mensaje: "Sucursal no válida",
+      });
+    }
 
-  if (
-    !Number.isInteger(Number(id)) ||
-    Number(id) <= 0 ||
-    Number(id) > 2147483647
-  ) {
-    return res.status(400).json({
-      mensaje: "ID de inventario no válido",
-    });
-  }
+    if (
+      !Number.isInteger(Number(id)) ||
+      Number(id) <= 0 ||
+      Number(id) > 2147483647
+    ) {
+      return res.status(400).json({
+        mensaje: "ID de inventario no válido",
+      });
+    }
 
-  if (
-    !Number.isInteger(existencia) ||
-    existencia < 0 ||
-    existencia > 2147483647
-  ) {
-    return res.status(400).json({
-      mensaje: "La existencia debe ser un número entero no negativo",
-    });
-  }
+    if (
+      !Number.isInteger(existencia) ||
+      existencia < 0 ||
+      existencia > 2147483647
+    ) {
+      return res.status(400).json({
+        mensaje: "La existencia debe ser un número entero no negativo",
+      });
+    }
 
-  const nodo = nodos[sucursal];
+    const nodo = nodos[sucursal];
 
-  try {
-    const resultado = await nodo.query(
-      `UPDATE public.inventarios
+    try {
+      const resultado = await nodo.query(
+        `UPDATE public.inventarios
        SET existencia = $1
        WHERE id_inventario = $2
        AND id_sucursal = $3
        RETURNING *`,
-      [existencia, Number(id), Number(sucursal)],
-    );
+        [existencia, Number(id), Number(sucursal)],
+      );
 
-    if (resultado.rowCount === 0) {
-      return res.status(404).json({
-        mensaje: "Registro de inventario no encontrado",
+      if (resultado.rowCount === 0) {
+        return res.status(404).json({
+          mensaje: "Registro de inventario no encontrado",
+        });
+      }
+
+      res.json({
+        mensaje: "Existencia actualizada correctamente",
+        inventario: resultado.rows[0],
+      });
+    } catch (error) {
+      console.error(error.message);
+
+      res.status(500).json({
+        mensaje: "Error al actualizar la existencia",
       });
     }
-
-    res.json({
-      mensaje: "Existencia actualizada correctamente",
-      inventario: resultado.rows[0],
-    });
-  } catch (error) {
-    console.error(error.message);
-
-    res.status(500).json({
-      mensaje: "Error al actualizar la existencia",
-    });
-  }
-});
+  },
+);
 
 // ========================================
 // MÓDULO DE VENTAS
@@ -1142,7 +1222,7 @@ app.patch("/api/inventarios/:sucursal/:id", async (req, res) => {
 
 // Consultar ventas por sucursal
 
-app.get("/api/ventas/:sucursal", async (req, res) => {
+app.get("/api/ventas/:sucursal", verificarSucursal, async (req, res) => {
   const { sucursal } = req.params;
 
   const nodos = {
@@ -1196,36 +1276,39 @@ app.get("/api/ventas/:sucursal", async (req, res) => {
 
 // Consultar detalles de una venta
 
-app.get("/api/ventas/:sucursal/:id/detalles", async (req, res) => {
-  const { sucursal, id } = req.params;
+app.get(
+  "/api/ventas/:sucursal/:id/detalles",
+  verificarSucursal,
+  async (req, res) => {
+    const { sucursal, id } = req.params;
 
-  const nodos = {
-    1: nodo1,
-    2: nodo2,
-    3: nodo3,
-  };
+    const nodos = {
+      1: nodo1,
+      2: nodo2,
+      3: nodo3,
+    };
 
-  if (!["1", "2", "3"].includes(sucursal)) {
-    return res.status(400).json({
-      mensaje: "Sucursal no válida",
-    });
-  }
+    if (!["1", "2", "3"].includes(sucursal)) {
+      return res.status(400).json({
+        mensaje: "Sucursal no válida",
+      });
+    }
 
-  if (
-    !Number.isInteger(Number(id)) ||
-    Number(id) <= 0 ||
-    Number(id) > 2147483647
-  ) {
-    return res.status(400).json({
-      mensaje: "ID de venta no válido",
-    });
-  }
+    if (
+      !Number.isInteger(Number(id)) ||
+      Number(id) <= 0 ||
+      Number(id) > 2147483647
+    ) {
+      return res.status(400).json({
+        mensaje: "ID de venta no válido",
+      });
+    }
 
-  const nodo = nodos[sucursal];
+    const nodo = nodos[sucursal];
 
-  try {
-    const resultado = await nodo.query(
-      `
+    try {
+      const resultado = await nodo.query(
+        `
   SELECT
     d.id_detalle,
     d.id_venta,
@@ -1243,22 +1326,23 @@ app.get("/api/ventas/:sucursal/:id/detalles", async (req, res) => {
     AND v.id_sucursal = $2
   ORDER BY d.id_detalle
 `,
-      [Number(id), Number(sucursal)],
-    );
+        [Number(id), Number(sucursal)],
+      );
 
-    res.json(resultado.rows);
-  } catch (error) {
-    console.error(error.message);
+      res.json(resultado.rows);
+    } catch (error) {
+      console.error(error.message);
 
-    res.status(500).json({
-      mensaje: "Error al consultar los detalles de la venta",
-    });
-  }
-});
+      res.status(500).json({
+        mensaje: "Error al consultar los detalles de la venta",
+      });
+    }
+  },
+);
 
 // Registrar una nueva venta por sucursal
 
-app.post("/api/ventas/:sucursal", async (req, res) => {
+app.post("/api/ventas/:sucursal", verificarSucursal, async (req, res) => {
   const { sucursal } = req.params;
   const { id_cliente, id_vehiculo, detalles } = req.body || {};
 
@@ -1506,7 +1590,7 @@ app.post("/api/ventas/:sucursal", async (req, res) => {
 // CONSULTAR PEDIDOS POR SUCURSAL
 // ==========================================
 
-app.get("/api/pedidos/:sucursal", async (req, res) => {
+app.get("/api/pedidos/:sucursal", verificarSucursal, async (req, res) => {
   const { sucursal } = req.params;
 
   const nodos = {
@@ -1561,7 +1645,7 @@ app.get("/api/pedidos/:sucursal", async (req, res) => {
 // ==========================================
 
 // Registrar nuevo pedido
-app.post("/api/pedidos/:sucursal", async (req, res) => {
+app.post("/api/pedidos/:sucursal", verificarSucursal, async (req, res) => {
   const { sucursal } = req.params;
 
   const { id_proveedor, id_refaccion, cantidad } = req.body;
@@ -1629,7 +1713,7 @@ app.post("/api/pedidos/:sucursal", async (req, res) => {
 });
 
 // GET: Consultar proveedores por sucursal
-app.get("/api/proveedores/:sucursal", async (req, res) => {
+app.get("/api/proveedores/:sucursal", verificarSucursal, async (req, res) => {
   const { sucursal } = req.params;
 
   const nodos = {
@@ -1668,7 +1752,7 @@ app.get("/api/proveedores/:sucursal", async (req, res) => {
 });
 
 // POST: Registrar proveedor en los tres nodos
-app.post("/api/proveedores", async (req, res) => {
+app.post("/api/proveedores", soloAdministrador, async (req, res) => {
   const { nombre, telefono, correo } = req.body;
 
   if (typeof nombre !== "string" || !nombre.trim()) {
@@ -1757,7 +1841,7 @@ app.post("/api/proveedores", async (req, res) => {
 });
 
 // PUT: Actualizar proveedor en los tres nodos
-app.put("/api/proveedores/:id", async (req, res) => {
+app.put("/api/proveedores/:id", soloAdministrador, async (req, res) => {
   const { id } = req.params;
   const { nombre, telefono, correo } = req.body;
 
@@ -1852,7 +1936,7 @@ app.put("/api/proveedores/:id", async (req, res) => {
 // ACTUALIZAR ESTADO DEL PEDIDO
 // ==========================================
 
-app.patch("/api/pedidos/:sucursal/:id", async (req, res) => {
+app.patch("/api/pedidos/:sucursal/:id", verificarSucursal, async (req, res) => {
   const { sucursal, id } = req.params;
   const { estado } = req.body;
 
@@ -1989,7 +2073,7 @@ app.patch("/api/pedidos/:sucursal/:id", async (req, res) => {
 // SUCURSALES
 // ==========================================
 
-app.get("/api/sucursales/:sucursal", async (req, res) => {
+app.get("/api/sucursales/:sucursal", verificarSucursal, async (req, res) => {
   const { sucursal } = req.params;
 
   const nodos = {
@@ -2007,15 +2091,15 @@ app.get("/api/sucursales/:sucursal", async (req, res) => {
   }
 
   try {
-    const resultado = await nodo.query(`
-      SELECT
-        id_sucursal,
-        nombre,
-        direccion,
-        telefono
-      FROM public.sucursales
-      ORDER BY id_sucursal;
-    `);
+    const resultado = await nodo.query(
+      `
+    SELECT id_sucursal, nombre, direccion, telefono
+    FROM public.sucursales
+    WHERE ($1::integer IS NULL OR id_sucursal = $1)
+    ORDER BY id_sucursal;
+    `,
+      [req.usuario.rol === "ADMINISTRADOR" ? null : req.usuario.id_sucursal],
+    );
 
     res.json(resultado.rows);
   } catch (error) {
@@ -2031,25 +2115,29 @@ app.get("/api/sucursales/:sucursal", async (req, res) => {
 // BASES DE DATOS
 // ==========================================
 
-app.get("/api/bases-datos/:sucursal", async (req, res) => {
-  const { sucursal } = req.params;
+app.get(
+  "/api/bases-datos/:sucursal",
+  soloAdministrador,
+  verificarSucursal,
+  async (req, res) => {
+    const { sucursal } = req.params;
 
-  const nodos = {
-    1: nodo1,
-    2: nodo2,
-    3: nodo3,
-  };
+    const nodos = {
+      1: nodo1,
+      2: nodo2,
+      3: nodo3,
+    };
 
-  if (!["1", "2", "3"].includes(sucursal)) {
-    return res.status(400).json({
-      error: "Sucursal no válida",
-    });
-  }
+    if (!["1", "2", "3"].includes(sucursal)) {
+      return res.status(400).json({
+        error: "Sucursal no válida",
+      });
+    }
 
-  const nodo = nodos[sucursal];
+    const nodo = nodos[sucursal];
 
-  try {
-    const resultado = await nodo.query(`
+    try {
+      const resultado = await nodo.query(`
       SELECT
         current_database() AS base_datos,
         current_setting('server_version') AS version,
@@ -2070,35 +2158,48 @@ app.get("/api/bases-datos/:sucursal", async (req, res) => {
         ) AS conexiones_activas;
     `);
 
-    res.json(resultado.rows[0]);
-  } catch (error) {
-    console.error("Error al consultar base de datos:", error);
+      res.json(resultado.rows[0]);
+    } catch (error) {
+      console.error("Error al consultar base de datos:", error);
 
-    res.status(500).json({
-      error: "Error al consultar la base de datos",
-    });
-  }
-});
+      res.status(500).json({
+        error: "Error al consultar la base de datos",
+      });
+    }
+  },
+);
 
 // Monitoreo de los nodos
-app.get("/api/monitoreo", async (req, res) => {
+app.get("/api/configuracion/nodos", verificarAutenticacion, (req, res) => {
+  const nodos = [
+    { id: 1, puerto: Number(process.env.DB1_PORT) },
+    { id: 2, puerto: Number(process.env.DB2_PORT) },
+    { id: 3, puerto: Number(process.env.DB3_PORT) }
+  ];
+
+  res.json(nodos.filter(n =>
+    req.usuario.rol === "ADMINISTRADOR" ||
+    n.id === req.usuario.id_sucursal
+  ));
+});
+app.get("/api/monitoreo", soloAdministrador, async (req, res) => {
   const nodos = [
     {
       id: 1,
       sucursal: "Villahermosa",
-      puerto: 15433,
+      puerto: Number(process.env.DB1_PORT),
       conexion: nodo1,
     },
     {
       id: 2,
       sucursal: "Teapa",
-      puerto: 15434,
+      puerto: Number(process.env.DB2_PORT),
       conexion: nodo2,
     },
     {
       id: 3,
       sucursal: "Tacotalpa",
-      puerto: 15435,
+      puerto: Number(process.env.DB3_PORT),
       conexion: nodo3,
     },
   ];
@@ -2149,25 +2250,29 @@ app.get("/api/monitoreo", async (req, res) => {
 // AUDITORÍA
 // ==========================================
 
-app.get("/api/auditoria/:sucursal", async (req, res) => {
-  const { sucursal } = req.params;
+app.get(
+  "/api/auditoria/:sucursal",
+  soloAdministrador,
+  verificarSucursal,
+  async (req, res) => {
+    const { sucursal } = req.params;
 
-  const nodos = {
-    1: nodo1,
-    2: nodo2,
-    3: nodo3,
-  };
+    const nodos = {
+      1: nodo1,
+      2: nodo2,
+      3: nodo3,
+    };
 
-  if (!["1", "2", "3"].includes(sucursal)) {
-    return res.status(400).json({
-      error: "Sucursal no válida",
-    });
-  }
+    if (!["1", "2", "3"].includes(sucursal)) {
+      return res.status(400).json({
+        error: "Sucursal no válida",
+      });
+    }
 
-  const nodo = nodos[sucursal];
+    const nodo = nodos[sucursal];
 
-  try {
-    const resultado = await nodo.query(`
+    try {
+      const resultado = await nodo.query(`
       SELECT
         id_evento,
         fecha_hora,
@@ -2181,15 +2286,34 @@ app.get("/api/auditoria/:sucursal", async (req, res) => {
       ORDER BY fecha_hora DESC, id_evento DESC;
     `);
 
-    res.json(resultado.rows);
-  } catch (error) {
-    console.error("Error al consultar auditoría:", error);
+      res.json(resultado.rows);
+    } catch (error) {
+      console.error("Error al consultar auditoría:", error);
 
-    res.status(500).json({
-      error: "Error al consultar los registros de auditoría",
-    });
-  }
+      res.status(500).json({
+        error: "Error al consultar los registros de auditoría",
+      });
+    }
+  },
+);
+
+app.use("/api/usuarios", require("./usuarios"));
+
+// Frontend: solo se publican archivos de la carpeta frontend.
+const frontend = path.join(__dirname, "..", "frontend");
+app.use("/api", (req, res) => res.status(404).json({ mensaje: "Ruta no encontrada" }));
+app.use((req, res, next) => {
+  if (!/^\/(?:dashboard\.html|pages(?:\/|$))/i.test(req.path)) return next();
+  if (!req.session?.id_usuario) return res.redirect("/");
+  verificarAutenticacion(req, res, () => {
+    if (/\/(?:bases-datos|monitoreo|auditoria|usuarios)\.html$/i.test(req.path) && req.usuario.rol !== "ADMINISTRADOR") {
+      return res.redirect("/dashboard.html");
+    }
+    next();
+  });
 });
+app.use((req,res,next)=> /^\/frontend(?:\/|$)/i.test(req.path) ? res.sendStatus(404) : next());
+app.use(express.static(frontend, { index: "index.html", dotfiles: "deny", redirect: false }));
 
 // Iniciar servidor
 const PORT = process.env.PORT || 3000;

@@ -1,0 +1,51 @@
+﻿services:
+  nodo1:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ref_dev_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}
+      POSTGRES_DB: refacciones_sucursal_1
+    ports:
+      - "127.0.0.1:${DB1_PORT:-15433}:5432"
+    volumes:
+      - datos1:/var/lib/postgresql/data
+    networks:
+      - red_bd
+    restart: unless-stopped
+
+  nodo2:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ref_dev_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}
+      POSTGRES_DB: refacciones_sucursal_2
+    ports:
+      - "127.0.0.1:${DB2_PORT:-15434}:5432"
+    volumes:
+      - datos2:/var/lib/postgresql/data
+    networks:
+      - red_bd
+    restart: unless-stopped
+
+  nodo3:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ref_dev_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}
+      POSTGRES_DB: refacciones_sucursal_3
+    ports:
+      - "127.0.0.1:${DB3_PORT:-15435}:5432"
+    volumes:
+      - datos3:/var/lib/postgresql/data
+    networks:
+      - red_bd
+    restart: unless-stopped
+
+volumes:
+  datos1:
+  datos2:
+  datos3:
+
+networks:
+  red_bd:
+    driver: bridge

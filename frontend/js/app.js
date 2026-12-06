@@ -1,3 +1,38 @@
+(async function iniciarAplicacion() {
+const respuestaSesion = await window.fetch("/api/auth/me", {cache:"no-store"});
+if (!respuestaSesion.ok) { location.replace("/"); return; }
+const { usuario: usuarioActual } = await respuestaSesion.json();
+const esAdministrador = usuarioActual.rol === "ADMINISTRADOR";
+const nodosPermitidos = esAdministrador ? [1,2,3] : [usuarioActual.id_sucursal];
+const configuracionNodos = await window.fetch("/api/configuracion/nodos")
+  .then(r => r.ok ? r.json() : [])
+  .catch(() => []);
+
+const obtenerPuerto = id =>
+  configuracionNodos.find(n => n.id === id)?.puerto ?? "No disponible";
+
+if (!esAdministrador && (usuarioActual.rol !== "EMPLEADO" || ![1,2,3].includes(usuarioActual.id_sucursal))) { location.replace("/"); return; }
+const fetchOriginal = window.fetch.bind(window);
+const fetch = async (...args) => { const r = await fetchOriginal(...args); if (r.status === 401) location.replace("/"); return r; };
+const ejecutarAlListo = fn => document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn) : fn();
+const menu = document.querySelector(".menu-lateral");
+const perfil = document.createElement("div"); perfil.className = "perfil-sesion";
+const nombre = document.createElement("strong"); nombre.textContent = usuarioActual.nombre_completo;
+const rol = document.createElement("p"); rol.textContent = esAdministrador ? "Administrador general" : "Empleado · " + usuarioActual.sucursal;
+const salir = document.createElement("button"); salir.type = "button"; salir.textContent = "Cerrar sesión";
+salir.onclick = async () => { salir.disabled = true; try { const r = await fetchOriginal("/api/auth/logout", {method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}); if (!r.ok) throw new Error(); location.replace("/"); } catch { alert("No se pudo cerrar sesión. Intenta nuevamente."); salir.disabled = false; } };
+if (esAdministrador) { const nav = menu?.querySelector("nav"); if(nav && !nav.querySelector('a[href="/pages/usuarios.html"]')) { const a=document.createElement("a"); a.href="/pages/usuarios.html"; a.innerHTML='<i class="bi bi-person-gear"></i> Usuarios y accesos'; if(location.pathname===a.pathname)a.classList.add("activo"); nav.append(a); } }
+perfil.append(nombre,rol,salir); menu?.append(perfil);
+if (!esAdministrador) {
+  document.querySelectorAll('nav a').forEach(a => { if (/\/(bases-datos|monitoreo|auditoria)\.html$/.test(a.pathname)) a.remove(); });
+  for (const id of ["sucursal","filtroSucursal","filtroSucursalVehiculo","filtroSucursalInventario","filtroSucursalVenta","filtroSucursalPedido","sucursalCliente","sucursalVehiculo","sucursalNuevaVenta","pedidoSucursal"]) {
+    const select = document.getElementById(id); if (!select) continue;
+    const valor = id === "sucursalCliente" ? usuarioActual.sucursal : String(usuarioActual.id_sucursal);
+    for (const opt of [...select.options]) { if (opt.value !== valor) opt.remove(); else opt.defaultSelected = true; }
+    select.value = valor;
+  }
+}
+window.addEventListener("pageshow", e => { if(e.persisted) location.reload(); });
 // Conexión con la API de clientes
 
 const buscarCliente = document.getElementById("buscarCliente");
@@ -5,7 +40,7 @@ const tablaClientes = document.getElementById("tablaClientes");
 const filtroSucursal = document.getElementById("filtroSucursal");
 const btnNuevoCliente = document.getElementById("btnNuevoCliente");
 
-const API_CLIENTES = "http://127.0.0.1:3000/api/clientes";
+const API_CLIENTES = "/api/clientes";
 
 const sucursales = {
   1: "Villahermosa",
@@ -19,11 +54,7 @@ let clientes = [];
 
 async function cargarClientes() {
   try {
-    const respuestas = await Promise.all([
-      fetch(`${API_CLIENTES}/1`),
-      fetch(`${API_CLIENTES}/2`),
-      fetch(`${API_CLIENTES}/3`),
-    ]);
+    const respuestas = await Promise.all(nodosPermitidos.map(id => fetch(`${API_CLIENTES}/${id}`)));
 
     const datos = await Promise.all(
       respuestas.map((respuesta) => {
@@ -38,8 +69,8 @@ async function cargarClientes() {
     clientes = datos.flatMap((registros, indice) =>
       registros.map((cliente) => ({
         ...cliente,
-        sucursal: sucursales[indice + 1],
-        nodo: indice + 1,
+        sucursal: sucursales[nodosPermitidos[indice]],
+        nodo: nodosPermitidos[indice],
       })),
     );
 
@@ -291,7 +322,7 @@ const filtroSucursalVehiculo = document.getElementById(
 );
 const btnNuevoVehiculo = document.getElementById("btnNuevoVehiculo");
 
-const API_VEHICULOS = "http://127.0.0.1:3000/api/vehiculos";
+const API_VEHICULOS = "/api/vehiculos";
 
 const sucursalesVehiculos = {
   1: "Villahermosa",
@@ -306,11 +337,7 @@ let vehiculoEnEdicion = null;
 
 async function cargarVehiculos() {
   try {
-    const respuestas = await Promise.all([
-      fetch(`${API_VEHICULOS}/1`),
-      fetch(`${API_VEHICULOS}/2`),
-      fetch(`${API_VEHICULOS}/3`),
-    ]);
+    const respuestas = await Promise.all(nodosPermitidos.map(id => fetch(`${API_VEHICULOS}/${id}`)));
 
     const datos = await Promise.all(
       respuestas.map((respuesta) => {
@@ -325,8 +352,8 @@ async function cargarVehiculos() {
     vehiculos = datos.flatMap((registros, indice) =>
       registros.map((vehiculo) => ({
         ...vehiculo,
-        sucursal: sucursalesVehiculos[indice + 1],
-        nodo: indice + 1,
+        sucursal: sucursalesVehiculos[nodosPermitidos[indice]],
+        nodo: nodosPermitidos[indice],
       })),
     );
 
@@ -449,6 +476,7 @@ if (btnNuevoVehiculo && modalVehiculo && formVehiculo) {
     clienteVehiculo.disabled = true;
 
     modalVehiculo.style.display = "flex";
+    if (!esAdministrador) sucursalVehiculo.dispatchEvent(new Event("change"));
   });
 
   // Cerrar formulario
@@ -670,7 +698,7 @@ const filtroEstadoInventario = document.getElementById(
   "filtroEstadoInventario",
 );
 
-const API_INVENTARIOS = "http://127.0.0.1:3000/api/inventarios";
+const API_INVENTARIOS = "/api/inventarios";
 
 let inventarios = [];
 
@@ -678,11 +706,7 @@ let inventarios = [];
 
 async function cargarInventarios() {
   try {
-    const respuestas = await Promise.all([
-      fetch(`${API_INVENTARIOS}/1`),
-      fetch(`${API_INVENTARIOS}/2`),
-      fetch(`${API_INVENTARIOS}/3`),
-    ]);
+    const respuestas = await Promise.all(nodosPermitidos.map(id => fetch(`${API_INVENTARIOS}/${id}`)));
 
     if (respuestas.some((respuesta) => !respuesta.ok)) {
       throw new Error("Error al consultar inventarios");
@@ -841,7 +865,7 @@ function mostrarInventarios() {
     botonEditar.className = "btn-editar";
     botonEditar.innerHTML = '<i class="bi bi-pencil-square"></i>';
     botonEditar.title = "Actualizar existencia";
-    botonEditar.disabled = false;
+    botonEditar.disabled = !esAdministrador;
 
     botonEditar.addEventListener("click", () => {
       editarInventario(inventario);
@@ -985,7 +1009,7 @@ const tablaVentas = document.getElementById("tablaVentas");
 const filtroSucursalVenta = document.getElementById("filtroSucursalVenta");
 const btnNuevaVenta = document.getElementById("btnNuevaVenta");
 
-const API_VENTAS = "http://127.0.0.1:3000/api/ventas";
+const API_VENTAS = "/api/ventas";
 
 let ventas = [];
 
@@ -1002,11 +1026,7 @@ function formatoMonedaVenta(cantidad) {
 
 async function cargarVentas() {
   try {
-    const respuestas = await Promise.all([
-      fetch(`${API_VENTAS}/1`),
-      fetch(`${API_VENTAS}/2`),
-      fetch(`${API_VENTAS}/3`),
-    ]);
+    const respuestas = await Promise.all(nodosPermitidos.map(id => fetch(`${API_VENTAS}/${id}`)));
 
     if (respuestas.some((respuesta) => !respuesta.ok)) {
       throw new Error("Error al consultar ventas");
@@ -1283,8 +1303,8 @@ async function cargarDatosNuevaVenta() {
 
   try {
     const [respuestaClientes, respuestaVehiculos] = await Promise.all([
-      fetch(`http://127.0.0.1:3000/api/clientes/${sucursal}`),
-      fetch(`http://127.0.0.1:3000/api/vehiculos/${sucursal}`),
+      fetch(`/api/clientes/${sucursal}`),
+      fetch(`/api/vehiculos/${sucursal}`),
     ]);
 
     if (!respuestaClientes.ok || !respuestaVehiculos.ok) {
@@ -1392,8 +1412,8 @@ async function cargarRefaccionesNuevaVenta() {
 
   try {
     const [respuestaRefacciones, respuestaInventarios] = await Promise.all([
-      fetch(`http://127.0.0.1:3000/api/refacciones/${sucursal}`),
-      fetch(`http://127.0.0.1:3000/api/inventarios/${sucursal}`),
+      fetch(`/api/refacciones/${sucursal}`),
+      fetch(`/api/inventarios/${sucursal}`),
     ]);
 
     if (!respuestaRefacciones.ok || !respuestaInventarios.ok) {
@@ -1764,7 +1784,7 @@ const buscarPedido = document.getElementById("buscarPedido");
 const filtroSucursalPedido = document.getElementById("filtroSucursalPedido");
 const filtroEstadoPedido = document.getElementById("filtroEstadoPedido");
 
-const API_PEDIDOS = "http://127.0.0.1:3000/api/pedidos";
+const API_PEDIDOS = "/api/pedidos";
 
 let pedidos = [];
 
@@ -1772,11 +1792,7 @@ let pedidos = [];
 
 async function cargarPedidos() {
   try {
-    const respuestas = await Promise.all([
-      fetch(`${API_PEDIDOS}/1`),
-      fetch(`${API_PEDIDOS}/2`),
-      fetch(`${API_PEDIDOS}/3`),
-    ]);
+    const respuestas = await Promise.all(nodosPermitidos.map(id => fetch(`${API_PEDIDOS}/${id}`)));
 
     const datos = await Promise.all(
       respuestas.map((respuesta) => {
@@ -2043,6 +2059,7 @@ if (modalNuevoPedido && btnNuevoPedido && formNuevoPedido) {
     pedidoRefaccion.disabled = true;
 
     modalNuevoPedido.showModal();
+    if (!esAdministrador) pedidoSucursal.dispatchEvent(new Event("change"));
   });
 
   // Cerrar formulario
@@ -2069,8 +2086,8 @@ if (modalNuevoPedido && btnNuevoPedido && formNuevoPedido) {
 
     try {
       const [respuestaProveedores, respuestaRefacciones] = await Promise.all([
-        fetch(`http://127.0.0.1:3000/api/proveedores/${sucursal}`),
-        fetch(`http://127.0.0.1:3000/api/refacciones/${sucursal}`),
+        fetch(`/api/proveedores/${sucursal}`),
+        fetch(`/api/refacciones/${sucursal}`),
       ]);
 
       if (!respuestaProveedores.ok || !respuestaRefacciones.ok) {
@@ -2157,7 +2174,7 @@ if (modalNuevoPedido && btnNuevoPedido && formNuevoPedido) {
 
     try {
       const respuesta = await fetch(
-        `http://127.0.0.1:3000/api/pedidos/${sucursal}`,
+        `/api/pedidos/${sucursal}`,
         {
           method: "POST",
           headers: {
@@ -2192,7 +2209,7 @@ if (modalNuevoPedido && btnNuevoPedido && formNuevoPedido) {
 // MÓDULO DE PROVEEDORES
 // ==========================================
 
-const API_PROVEEDORES = "http://127.0.0.1:3000/api/proveedores";
+const API_PROVEEDORES = "/api/proveedores";
 
 const tablaProveedores = document.getElementById("tablaProveedores");
 const buscarProveedor = document.getElementById("buscarProveedor");
@@ -2203,11 +2220,7 @@ let nodosConsultadosProveedores = 0;
 // Cargar proveedores de los tres nodos
 async function cargarProveedores() {
   try {
-    const respuestas = await Promise.all([
-      fetch(`${API_PROVEEDORES}/1`),
-      fetch(`${API_PROVEEDORES}/2`),
-      fetch(`${API_PROVEEDORES}/3`),
-    ]);
+    const respuestas = await Promise.all(nodosPermitidos.map(id => fetch(`${API_PROVEEDORES}/${id}`)));
 
     if (respuestas.some((respuesta) => !respuesta.ok)) {
       throw new Error("Error al consultar los nodos");
@@ -2298,6 +2311,7 @@ function mostrarProveedores() {
     botonEditar.type = "button";
     botonEditar.className = "btn-editar";
     botonEditar.innerHTML = '<i class="bi bi-pencil"></i> Editar';
+    botonEditar.disabled = !esAdministrador;
     botonEditar.addEventListener("click", () => {
       abrirModalProveedor(proveedor);
     });
@@ -2327,6 +2341,7 @@ const modalProveedor = document.getElementById("modalProveedor");
 const formProveedor = document.getElementById("formProveedor");
 
 const btnNuevoProveedor = document.getElementById("btnNuevoProveedor");
+if (btnNuevoProveedor && !esAdministrador) btnNuevoProveedor.hidden = true;
 const btnCancelarProveedor = document.getElementById("btnCancelarProveedor");
 const btnGuardarProveedor = document.getElementById("btnGuardarProveedor");
 
@@ -2456,10 +2471,10 @@ if (document.getElementById("tablaSucursales")) {
   const btnActualizar = document.getElementById("btnActualizarSucursales");
 
   const nodosSucursales = [
-    { id: 1, puerto: 15433 },
-    { id: 2, puerto: 15434 },
-    { id: 3, puerto: 15435 },
-  ];
+    { id: 1, puerto: obtenerPuerto(1) },
+    { id: 2, puerto: obtenerPuerto(2) },
+    { id: 3, puerto: obtenerPuerto(3) },
+  ].filter(n => nodosPermitidos.includes(n.id));
 
   let listaSucursales = [];
 
@@ -2471,7 +2486,7 @@ if (document.getElementById("tablaSucursales")) {
       const resultados = await Promise.allSettled(
         nodosSucursales.map(async (nodo) => {
           const respuesta = await fetch(
-            `http://localhost:3000/api/sucursales/${nodo.id}`,
+            `/api/sucursales/${nodo.id}`,
             { signal: AbortSignal.timeout(5000) },
           );
 
@@ -2564,8 +2579,8 @@ if (document.getElementById("tablaSucursales")) {
         : "estado-nodo desconectado";
 
       estado.textContent = sucursal.conectado
-        ? "● Conectado"
-        : "● Desconectado";
+        ? "â— Conectado"
+        : "â— Desconectado";
 
       celdaEstado.appendChild(estado);
       fila.appendChild(celdaEstado);
@@ -2620,15 +2635,15 @@ if (document.getElementById("contenedorBasesDatos")) {
   const contenedor = document.getElementById("contenedorBasesDatos");
 
   const sucursalesBD = [
-    { id: 1, nombre: "Villahermosa", puerto: 15433 },
-    { id: 2, nombre: "Teapa", puerto: 15434 },
-    { id: 3, nombre: "Tacotalpa", puerto: 15435 },
+    { id: 1, nombre: "Villahermosa", puerto: obtenerPuerto(1) },
+    { id: 2, nombre: "Teapa", puerto: obtenerPuerto(2) },
+    { id: 3, nombre: "Tacotalpa", puerto: obtenerPuerto(3) },
   ];
 
   async function consultarBaseDatos(sucursal) {
     try {
       const respuesta = await fetch(
-        `http://localhost:3000/api/bases-datos/${sucursal.id}`,
+        `/api/bases-datos/${sucursal.id}`,
         { signal: AbortSignal.timeout(8000) },
       );
 
@@ -2692,7 +2707,7 @@ if (document.getElementById("contenedorBasesDatos")) {
           <span class="${
             bd.conectado ? "estado-bd-conectado" : "estado-bd-desconectado"
           }">
-            ● ${bd.conectado ? "Conectado" : "Desconectado"}
+            â— ${bd.conectado ? "Conectado" : "Desconectado"}
           </span>
         </div>
 
@@ -2793,7 +2808,7 @@ async function cargarMonitoreo() {
   boton.disabled = true;
 
   try {
-    const respuesta = await fetch("http://localhost:3000/api/monitoreo");
+    const respuesta = await fetch("/api/monitoreo");
 
     if (!respuesta.ok) {
       throw new Error("Error al consultar el monitoreo");
@@ -2847,7 +2862,7 @@ async function cargarMonitoreo() {
           <td>${tiempo}</td>
           <td>
             <span class="${claseEstado}">
-              ● ${nodo.estado}
+              â— ${nodo.estado}
             </span>
           </td>
         </tr>
@@ -2878,7 +2893,7 @@ async function cargarMonitoreo() {
 
     // Mostrar fecha y hora de la última consulta
     ultimaConsulta.textContent =
-      "Última consulta: " +
+      "Ãšltima consulta: " +
       new Date(datos.ultima_consulta).toLocaleString("es-MX");
   } catch (error) {
     console.error("Error de monitoreo:", error);
@@ -2905,7 +2920,7 @@ async function cargarMonitoreo() {
 }
 
 // Inicializar módulo de monitoreo
-document.addEventListener("DOMContentLoaded", () => {
+ejecutarAlListo(() => {
   const tabla = document.getElementById("tablaMonitoreo");
 
   if (tabla) {
@@ -2921,7 +2936,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // ==========================================
-// MÓDULO DE AUDITORÍA
+// MÓDULO DE AUDITORÃA
 // ==========================================
 
 if (document.getElementById("tablaAuditoria")) {
@@ -2945,7 +2960,7 @@ if (document.getElementById("tablaAuditoria")) {
       const resultados = await Promise.allSettled(
         sucursalesAuditoria.map(async (sucursal) => {
           const respuesta = await fetch(
-            `http://localhost:3000/api/auditoria/${sucursal.id}`,
+            `/api/auditoria/${sucursal.id}`,
           );
 
           if (!respuesta.ok) {
@@ -3227,7 +3242,7 @@ if (document.getElementById("tablaAuditoria")) {
 const tablaRefacciones = document.getElementById("tablaRefacciones");
 
 if (tablaRefacciones) {
-  const apiRefacciones = "http://localhost:3000/api";
+  const apiRefacciones = "/api";
 
   let refacciones = [];
   let catalogoCompleto = false;
@@ -3255,11 +3270,7 @@ if (tablaRefacciones) {
     nuevaRefaccion.disabled = true;
     catalogoCompleto = false;
 
-    const resultados = await Promise.allSettled([
-      consultarAPIRefacciones("/refacciones/1"),
-      consultarAPIRefacciones("/refacciones/2"),
-      consultarAPIRefacciones("/refacciones/3"),
-    ]);
+    const resultados = await Promise.allSettled(nodosPermitidos.map(id => consultarAPIRefacciones(`/refacciones/${id}`)));
 
     const registros = new Map();
     let nodosConsultados = 0;
@@ -3308,9 +3319,11 @@ if (tablaRefacciones) {
 
     if (nodosConsultados === 0) {
       estadoRefacciones.textContent = "No se pudo conectar con los nodos.";
-    } else if (nodosConsultados < 3) {
+    } else if (nodosConsultados < nodosPermitidos.length) {
       estadoRefacciones.textContent =
         "Consulta parcial. Algunos nodos no están disponibles.";
+    } else if (!esAdministrador) {
+      estadoRefacciones.textContent = "Catálogo de tu sucursal (solo lectura).";
     } else if (!catalogoCompleto) {
       estadoRefacciones.textContent =
         "Los catálogos presentan diferencias entre los nodos.";
@@ -3563,7 +3576,7 @@ if (tablaRefacciones) {
 }
 
 // ==========================================
-// MÓDULO DE CATEGORÍAS
+// MÓDULO DE CATEGORÃAS
 // ==========================================
 
 if (document.getElementById("tablaCategorias")) {
@@ -3575,7 +3588,7 @@ if (document.getElementById("tablaCategorias")) {
   const avisoCategorias = document.getElementById("avisoCategorias");
   const btnGuardarCategoria = document.getElementById("btnGuardarCategoria");
 
-  const apiCategorias = "http://localhost:3000/api";
+  const apiCategorias = "/api";
 
   let categorias = [];
   let nodosConectados = 0;
@@ -3585,7 +3598,7 @@ if (document.getElementById("tablaCategorias")) {
     { id: 1, nombre: "Villahermosa" },
     { id: 2, nombre: "Teapa" },
     { id: 3, nombre: "Tacotalpa" },
-  ];
+  ].filter(n => nodosPermitidos.includes(n.id));
 
   // Consultar información de la API
   async function consultarCategoriasAPI(url) {
@@ -3873,7 +3886,7 @@ if (document.getElementById("tablaCategorias")) {
 // ==================================================
 
 if (document.getElementById("dashboardClientes")) {
-  const API_DASHBOARD = "http://127.0.0.1:3000/api";
+  const API_DASHBOARD = "/api";
   let graficaVentasDashboard = null;
   let graficaCategoriasDashboard = null;
 
@@ -3884,7 +3897,7 @@ if (document.getElementById("dashboardClientes")) {
     { id: 1, nombre: "Villahermosa" },
     { id: 2, nombre: "Teapa" },
     { id: 3, nombre: "Tacotalpa" },
-  ];
+  ].filter(n => nodosPermitidos.includes(n.id));
 
   async function consultarDashboard(recurso, sucursal) {
     const respuesta = await fetch(`${API_DASHBOARD}/${recurso}/${sucursal}`);
@@ -3898,6 +3911,15 @@ if (document.getElementById("dashboardClientes")) {
 
   async function cargarNodosDashboard() {
     const contenedor = document.getElementById("dashboardNodos");
+    if (!esAdministrador) {
+      try {
+        const r = await fetch("/api/conexion");
+        if (!r.ok) throw new Error("Conexion");
+        const d = await r.json();
+        contenedor.textContent = usuarioActual.sucursal + ": " + (d[usuarioActual.sucursal] || "Sin respuesta");
+      } catch { contenedor.textContent = "No se pudo consultar tu nodo."; }
+      return;
+    }
 
     try {
       const respuesta = await fetch(`${API_DASHBOARD}/monitoreo`);
@@ -3955,7 +3977,7 @@ if (document.getElementById("dashboardClientes")) {
     }
   }
 
-  // GRÁFICAS DEL DASHBOARD
+  // GRÃFICAS DEL DASHBOARD
 
   function cargarGraficasDashboard(
     sucursales,
@@ -4089,7 +4111,7 @@ if (document.getElementById("dashboardClientes")) {
     );
   }
 
-  // CATÁLOGO DE REFACCIONES - DASHBOARD
+  // CATÃLOGO DE REFACCIONES - DASHBOARD
 
   function cargarCatalogoDashboard(refacciones) {
     const tabla = document.getElementById("tablaDashboardRefacciones");
@@ -4276,3 +4298,6 @@ if (document.getElementById("dashboardClientes")) {
   // Cargar información al iniciar
   cargarDashboard();
 }
+
+})().catch(error => { console.error(error); alert("No se pudo iniciar la aplicación. Recarga la página."); });
+

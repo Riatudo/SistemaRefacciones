@@ -2214,3 +2214,5 @@ body {
   background-color: #fee2e2;
   color: #991b1b;
 }
+
+.perfil-sesion{margin-top:24px;padding:14px 8px;border-top:1px solid #ffffff33;overflow-wrap:anywhere}.perfil-sesion p{font-size:13px;color:#dce5f0;margin:8px 0 14px}.perfil-sesion button{width:100%;padding:10px;border:1px solid #ffffff55;border-radius:6px;background:#294668;color:white;cursor:pointer}

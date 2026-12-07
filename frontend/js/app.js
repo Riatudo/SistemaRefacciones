@@ -8,7 +8,8 @@
   }
   const { usuario: usuarioActual } = await respuestaSesion.json();
   const esAdministrador = usuarioActual.rol === "ADMINISTRADOR";
-  const nodosPermitidos = esAdministrador
+  const esAuditor = usuarioActual.rol === "AUDITOR";
+  const nodosPermitidos = (esAdministrador || esAuditor)
     ? [1, 2, 3]
     : [usuarioActual.id_sucursal];
   const configuracionNodos = await window
@@ -20,8 +21,8 @@
     configuracionNodos.find((n) => n.id === id)?.puerto ?? "No disponible";
 
   if (
-    !esAdministrador &&
-    (usuarioActual.rol !== "EMPLEADO" ||
+    !esAdministrador && !esAuditor &&
+    (!["OPERADOR", "GERENTE", "CONSULTA"].includes(usuarioActual.rol) ||
       ![1, 2, 3].includes(usuarioActual.id_sucursal))
   ) {
     location.replace("/");
@@ -45,7 +46,7 @@
   const rol = document.createElement("p");
   rol.textContent = esAdministrador
     ? "Administrador general"
-    : "Empleado · " + usuarioActual.sucursal;
+    : usuarioActual.rol + (usuarioActual.sucursal ? " - " + usuarioActual.sucursal : "");
   const salir = document.createElement("button");
   salir.type = "button";
   salir.textContent = "Cerrar sesión";
@@ -74,10 +75,40 @@
       nav.append(a);
     }
   }
+  // Modulos adicionales del sistema distribuido
+  if (esAdministrador || esAuditor) {
+    const nav = menu?.querySelector("nav");
+
+    if (nav) {
+      const modulos = [
+        ["consultas.html", "bi-search", "Consultas distribuidas"],
+        ["administracion.html", "bi-hdd-stack", "Administracion de datos"],
+        ["integracion.html", "bi-code-square", "Orientacion a objetos"],
+        ["integracion.html?modulo=multibase", "bi-layers", "Multibase"]
+      ];
+
+      const referencia = nav.querySelector('a[href$="monitoreo.html"]');
+
+      for (const [pagina, icono, titulo] of modulos) {
+        const a = document.createElement("a");
+        a.href = "/pages/" + pagina;
+        a.innerHTML = `<i class="bi ${icono}"></i> ${titulo}`;
+
+        if (location.pathname === a.pathname &&
+            location.search === a.search) {
+          a.classList.add("activo");
+        }
+
+        if (!nav.querySelector(`a[href="${a.getAttribute("href")}"]`)) {
+          nav.insertBefore(a, referencia || null);
+        }
+      }
+    }
+  }
+
   perfil.append(nombre, rol, salir);
   menu?.append(perfil);
-  if (!esAdministrador) {
-    document.querySelectorAll("nav a").forEach((a) => {
+  if (!esAdministrador && !esAuditor) { document.querySelectorAll("nav a").forEach((a) => {
       if (/\/(bases-datos|monitoreo|auditoria)\.html$/.test(a.pathname))
         a.remove();
     });
@@ -117,6 +148,57 @@
   const btnNuevoCliente = document.getElementById("btnNuevoCliente");
 
   const API_CLIENTES = "/api/clientes";
+
+  // Boton de eliminacion exclusivo para administradores
+  function agregarBotonEliminar(celda, url, descripcion, recargar) {
+    if (!esAdministrador) return;
+
+    const boton = document.createElement("button");
+
+    boton.type = "button";
+    boton.className = "btn-eliminar";
+    boton.title = "Eliminar registro";
+    boton.setAttribute("aria-label", "Eliminar registro");
+    boton.innerHTML = '<i class="bi bi-trash"></i>';
+    boton.style.marginLeft = "8px";
+
+    boton.addEventListener("click", async function () {
+      const confirmado = window.confirm(
+        `Eliminar ${descripcion}?\n\nEsta operacion no se puede deshacer.`
+      );
+
+      if (!confirmado) return;
+
+      boton.disabled = true;
+
+      try {
+        const respuesta = await fetch(url, {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: "{}"
+        });
+
+        const datos = await respuesta.json();
+
+        if (!respuesta.ok) {
+          throw new Error(datos.mensaje || "Error al eliminar");
+        }
+
+        alert(datos.mensaje);
+        await recargar();
+
+      } catch (error) {
+        alert(error.message);
+      } finally {
+        boton.disabled = false;
+      }
+    });
+
+    celda.appendChild(boton);
+  }
+
 
   const sucursales = {
     1: "Villahermosa",
@@ -217,6 +299,13 @@
 `;
 
       celdaAcciones.appendChild(botonEditar);
+
+      agregarBotonEliminar(
+        celdaAcciones,
+        `${API_CLIENTES}/${cliente.nodo}/${cliente.id_cliente}`,
+        `al cliente ${cliente.nombre} ${cliente.apellido} de ${cliente.sucursal}`,
+        cargarClientes
+      );
     });
 
     document.querySelector(".total-registros").textContent =
@@ -509,6 +598,13 @@
       });
 
       celdaAcciones.appendChild(botonEditar);
+
+      agregarBotonEliminar(
+        celdaAcciones,
+        `${API_VEHICULOS}/${vehiculo.nodo}/${vehiculo.id_vehiculo}`,
+        `el vehiculo ${vehiculo.marca} ${vehiculo.modelo} de ${vehiculo.sucursal}`,
+        cargarVehiculos
+      );
     });
 
     document.querySelector(".total-registros").textContent =
@@ -952,7 +1048,7 @@
       botonEditar.className = "btn-editar";
       botonEditar.innerHTML = '<i class="bi bi-pencil-square"></i>';
       botonEditar.title = "Actualizar existencia";
-      botonEditar.disabled = !esAdministrador;
+      botonEditar.disabled = !(esAdministrador || usuarioActual.rol === "GERENTE");
 
       botonEditar.addEventListener("click", () => {
         editarInventario(inventario);
@@ -2418,6 +2514,7 @@
       });
 
       celdaAcciones.appendChild(botonEditar);
+      agregarBotonEliminar(celdaAcciones, `/api/proveedores/${proveedor.id_proveedor}`, proveedor.nombre, () => location.reload());
       fila.appendChild(celdaAcciones);
 
       tablaProveedores.appendChild(fila);
@@ -3509,6 +3606,7 @@
         });
 
         acciones.appendChild(botonEditar);
+        if (catalogoCompleto) agregarBotonEliminar(acciones, `/api/refacciones/${refaccion.id_refaccion}`, refaccion.nombre, () => location.reload());
       });
     }
 
@@ -3875,6 +3973,7 @@
         });
 
         celdaAcciones.appendChild(btnEditar);
+        if (nodosConectados === 3) agregarBotonEliminar(celdaAcciones, `/api/categorias/${categoria.id_categoria}`, categoria.nombre, () => location.reload());
         fila.appendChild(celdaAcciones);
 
         tablaCategorias.appendChild(fila);

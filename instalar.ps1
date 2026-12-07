@@ -1,4 +1,4 @@
-﻿param(
+param(
     [switch]$Prueba
 )
 
@@ -153,9 +153,9 @@ const pool = new Pool({
 async function main() {
     const usuarios = [
         ["Administrador General", "administrador", 1, null],
-        ["Empleado Villahermosa", "empleado_villahermosa", 2, 1],
-        ["Empleado Teapa", "empleado_teapa", 2, 2],
-        ["Empleado Tacotalpa", "empleado_tacotalpa", 2, 3]
+        ["Operador Villahermosa", "empleado_villahermosa", 2, 1],
+        ["Operador Teapa", "empleado_teapa", 2, 2],
+        ["Operador Tacotalpa", "empleado_tacotalpa", 2, 3]
     ];
 
     const crypto = require("crypto");

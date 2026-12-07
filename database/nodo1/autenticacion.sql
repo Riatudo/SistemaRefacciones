@@ -12,7 +12,7 @@ CREATE TABLE auth_refacciones.roles (
     nombre VARCHAR(30) NOT NULL UNIQUE,
     descripcion TEXT,
     CONSTRAINT chk_roles_nombre
-        CHECK (nombre IN ('ADMINISTRADOR', 'EMPLEADO'))
+        CHECK (nombre IN ('ADMINISTRADOR', 'OPERADOR', 'GERENTE', 'AUDITOR', 'CONSULTA'))
 );
 
 -- TABLA DE USUARIOS
@@ -37,9 +37,9 @@ CREATE TABLE auth_refacciones.usuarios (
 
     CONSTRAINT chk_usuarios_rol_sucursal
         CHECK (
-            (id_rol = 1 AND id_sucursal IS NULL)
+            (id_rol IN (1,4) AND id_sucursal IS NULL)
             OR
-            (id_rol = 2 AND id_sucursal IS NOT NULL)
+            (id_rol IN (2,3,5) AND id_sucursal IS NOT NULL)
         ),
 
     CONSTRAINT chk_usuarios_nombre
@@ -58,7 +58,10 @@ INSERT INTO auth_refacciones.roles
 (id_rol, nombre, descripcion)
 VALUES
 (1, 'ADMINISTRADOR', 'Acceso completo al sistema'),
-(2, 'EMPLEADO', 'Acceso limitado a su sucursal');
+(2, 'OPERADOR', 'Operaciones de su sucursal'),
+(3, 'GERENTE', 'Gestion de su sucursal'),
+(4, 'AUDITOR', 'Supervision global de solo lectura'),
+(5, 'CONSULTA', 'Consulta de su sucursal');
 
 -- INDICES
 

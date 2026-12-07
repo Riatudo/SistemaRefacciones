@@ -1058,3 +1058,14 @@ GRANT USAGE ON SEQUENCE public.ventas_id_venta_seq TO ref_dev_app;
 
 \unrestrict qSSiKtOe7Zt42UeIBucj4IKM0rO1RWOqPkNMzmusw7Gb0UiBdPo6gx8rYJmnvlN
 
+
+
+-- Permisos adicionales para CRUD
+GRANT DELETE ON
+    public.clientes,
+    public.vehiculos,
+    public.categorias,
+    public.proveedores,
+    public.refacciones,
+    public.inventarios
+TO ref_dev_app;

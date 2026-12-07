@@ -1,0 +1,134 @@
+/* MODULOS ADICIONALES DEL SISTEMA */
+
+.modulo-distribuido {
+    background: #f1f5f9;
+    color: #142238;
+}
+
+.modulo-distribuido .contenido {
+    min-width: 0;
+    padding: 28px;
+}
+
+.modulo-distribuido .contenido header {
+    background: transparent !important;
+    color: #142238 !important;
+    padding: 0 0 24px !important;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #dbe2ea;
+}
+
+.modulo-distribuido .contenido h1 {
+    color: #142238;
+    font-size: 28px;
+    font-weight: 700;
+    margin: 12px 0 8px;
+}
+
+.modulo-distribuido .contenido header p {
+    color: #64748b;
+    font-size: 14px;
+    margin-top: 8px;
+}
+
+.modulo-distribuido .contenido header a {
+    color: #264361;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.modulo-distribuido .contenido main {
+    padding: 0 !important;
+    max-width: none !important;
+    width: 100%;
+}
+
+.modulo-distribuido .contenido button {
+    background: #264361;
+    color: #ffffff;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 12px 18px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color .2s;
+}
+
+.modulo-distribuido .contenido button:hover {
+    background: #1b3048;
+}
+
+.modulo-distribuido .contenido button.activo,
+.modulo-distribuido .contenido button.active {
+    background: #142238;
+}
+
+.modulo-distribuido .contenido section {
+    border-radius: 12px;
+}
+
+.modulo-distribuido .contenido h2 {
+    font-size: 21px;
+    color: #1e293b;
+    margin-bottom: 15px;
+}
+
+.modulo-distribuido .contenido h3 {
+    font-size: 17px;
+    color: #264361;
+    margin: 22px 0 14px;
+}
+
+.modulo-distribuido .contenido table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    font-size: 14px;
+    margin: 12px 0 20px;
+}
+
+.modulo-distribuido .contenido th {
+    background: #264361 !important;
+    color: #ffffff !important;
+    padding: 14px 16px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.modulo-distribuido .contenido td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #334155;
+}
+
+.modulo-distribuido .contenido tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+
+.modulo-distribuido .contenido tbody tr:hover {
+    background: #eaf1f8;
+}
+
+.modulo-distribuido .contenido .panel,
+.modulo-distribuido .contenido .card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.04);
+}
+
+.modulo-distribuido .menu-lateral nav a {
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+    .modulo-distribuido .contenido {
+        padding: 16px;
+        overflow-x: auto;
+    }
+}

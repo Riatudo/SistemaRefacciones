@@ -1,0 +1,5 @@
+[
+    {"id_proveedor":1,"entrega_dias":3,"descuento":5},
+    {"id_proveedor":2,"entrega_dias":5,"descuento":8},
+    {"id_proveedor":3,"entrega_dias":2,"descuento":4}
+]

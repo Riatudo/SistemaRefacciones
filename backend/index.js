@@ -31,8 +31,14 @@ app.use(middlewareSesion);
 app.use("/api/auth", authRoutes);
 
 app.use("/api", verificarAutenticacion);
+const { permitirRoles, controlPerfiles } = require("./middlewarePermisos");
+app.use("/api", controlPerfiles);
 
 // Prueba de conexión según el rol y la sucursal
+app.use("/api/consultas", require("./consultas"));
+app.use("/api/integracion", require("./integracion"));
+app.use("/api/administracion", require("./administracion"));
+
 app.get("/api/conexion", async (req, res) => {
   try {
     const { rol, id_sucursal } = req.usuario;
@@ -82,6 +88,107 @@ app.get("/api/conexion", async (req, res) => {
 });
 
 // Consultar clientes por sucursal
+
+// ==========================================
+// ELIMINACION DE REGISTROS LOCALES
+// ==========================================
+
+app.delete("/api/clientes/:sucursal/:id",
+  soloAdministrador,
+  verificarSucursal,
+  async (req, res) => {
+    const { sucursal, id } = req.params;
+    const nodos = { 1: nodo1, 2: nodo2, 3: nodo3 };
+    const idCliente = Number(id);
+
+    if (!Number.isSafeInteger(idCliente) ||
+        idCliente <= 0 || idCliente > 2147483647) {
+      return res.status(400).json({
+        mensaje: "ID de cliente no valido"
+      });
+    }
+
+    try {
+      const resultado = await nodos[sucursal].query(
+        "DELETE FROM public.clientes WHERE id_cliente = $1 RETURNING id_cliente",
+        [idCliente]
+      );
+
+      if (resultado.rowCount === 0) {
+        return res.status(404).json({
+          mensaje: "Cliente no encontrado"
+        });
+      }
+
+      return res.json({
+        mensaje: "Cliente eliminado correctamente",
+        id_cliente: idCliente
+      });
+
+    } catch (error) {
+      console.error(error.message);
+
+      if (error.code === "23503") {
+        return res.status(409).json({
+          mensaje: "No se puede eliminar: el cliente tiene vehiculos o ventas asociados"
+        });
+      }
+
+      return res.status(500).json({
+        mensaje: "Error al eliminar cliente"
+      });
+    }
+  }
+);
+
+app.delete("/api/vehiculos/:sucursal/:id",
+  soloAdministrador,
+  verificarSucursal,
+  async (req, res) => {
+    const { sucursal, id } = req.params;
+    const nodos = { 1: nodo1, 2: nodo2, 3: nodo3 };
+    const idVehiculo = Number(id);
+
+    if (!Number.isSafeInteger(idVehiculo) ||
+        idVehiculo <= 0 || idVehiculo > 2147483647) {
+      return res.status(400).json({
+        mensaje: "ID de vehiculo no valido"
+      });
+    }
+
+    try {
+      const resultado = await nodos[sucursal].query(
+        "DELETE FROM public.vehiculos WHERE id_vehiculo = $1 RETURNING id_vehiculo",
+        [idVehiculo]
+      );
+
+      if (resultado.rowCount === 0) {
+        return res.status(404).json({
+          mensaje: "Vehiculo no encontrado"
+        });
+      }
+
+      return res.json({
+        mensaje: "Vehiculo eliminado correctamente",
+        id_vehiculo: idVehiculo
+      });
+
+    } catch (error) {
+      console.error(error.message);
+
+      if (error.code === "23503") {
+        return res.status(409).json({
+          mensaje: "No se puede eliminar: el vehiculo tiene ventas asociadas"
+        });
+      }
+
+      return res.status(500).json({
+        mensaje: "Error al eliminar vehiculo"
+      });
+    }
+  }
+);
+
 app.get("/api/clientes/:sucursal", verificarSucursal, async (req, res) => {
   const sucursal = req.params.sucursal;
 
@@ -800,6 +907,123 @@ app.put("/api/categorias/:id", soloAdministrador, async (req, res) => {
   }
 });
 
+// ELIMINACION DE CATALOGOS REPLICADOS
+const catalogosEliminables = [
+  ["categorias", "id_categoria"],
+  ["proveedores", "id_proveedor"],
+  ["refacciones", "id_refaccion"]
+];
+
+for (const [tabla, campo] of catalogosEliminables) {
+  app.delete(`/api/${tabla}/:id`, soloAdministrador, async (req, res) => {
+    const id = Number(req.params.id);
+
+    if (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647) {
+      return res.status(400).json({
+        mensaje: "Identificador no valido"
+      });
+    }
+
+    const conexiones = [];
+    const confirmados = [];
+    let confirmacionIniciada = false;
+
+    try {
+      for (const nodo of [nodo1, nodo2, nodo3]) {
+        conexiones.push(await nodo.connect());
+      }
+
+      for (const conexion of conexiones) {
+        await conexion.query("BEGIN");
+        await conexion.query("SET LOCAL lock_timeout = '5s'");
+      }
+
+      for (const conexion of conexiones) {
+        const registro = await conexion.query(
+          `SELECT ${campo} FROM public.${tabla}
+           WHERE ${campo} = $1 FOR UPDATE`,
+          [id]
+        );
+
+        if (registro.rowCount !== 1) {
+          const error = new Error("Registro inexistente en uno o mas nodos");
+          error.http = 409;
+          throw error;
+        }
+
+        if (tabla === "refacciones") {
+          const inventario = await conexion.query(
+            `SELECT existencia FROM public.inventarios
+             WHERE id_refaccion = $1 FOR UPDATE`,
+            [id]
+          );
+
+          if (inventario.rows.some(r => Number(r.existencia) > 0)) {
+            const error = new Error("La refaccion tiene existencias");
+            error.http = 409;
+            throw error;
+          }
+
+          await conexion.query(
+            `DELETE FROM public.inventarios
+             WHERE id_refaccion = $1 AND existencia = 0`,
+            [id]
+          );
+        }
+
+        await conexion.query(
+          `DELETE FROM public.${tabla} WHERE ${campo} = $1`,
+          [id]
+        );
+      }
+
+      confirmacionIniciada = true;
+
+      for (let i = 0; i < conexiones.length; i++) {
+        await conexiones[i].query("COMMIT");
+        confirmados.push(i + 1);
+      }
+
+      res.json({
+        mensaje: "Registro eliminado correctamente en los tres nodos",
+        nodos: confirmados
+      });
+
+    } catch (error) {
+      await Promise.allSettled(
+        conexiones.map(c => c.query("ROLLBACK"))
+      );
+
+      if (confirmacionIniciada) {
+        return res.status(503).json({
+          mensaje: "Eliminacion posiblemente parcial. Verificar nodos",
+          nodos_confirmados: confirmados
+        });
+      }
+
+      if (error.code === "23503") {
+        return res.status(409).json({
+          mensaje: "No se puede eliminar: existen registros relacionados"
+        });
+      }
+
+      if (error.http) {
+        return res.status(error.http).json({
+          mensaje: error.message
+        });
+      }
+
+      console.error("Error DELETE catalogo:", error.message);
+
+      res.status(503).json({
+        mensaje: "Operacion cancelada. Verificar conexion y permisos"
+      });
+
+    } finally {
+      conexiones.forEach(c => c.release());
+    }
+  });
+}
 app.get("/api/refacciones/:sucursal", verificarSucursal, async (req, res) => {
   const { sucursal } = req.params;
 
@@ -1146,7 +1370,7 @@ app.get("/api/inventarios/:sucursal", verificarSucursal, async (req, res) => {
 // Actualizar existencia de inventario
 app.patch(
   "/api/inventarios/:sucursal/:id",
-  soloAdministrador,
+  permitirRoles("ADMINISTRADOR", "GERENTE"),
   verificarSucursal,
   async (req, res) => {
     const { sucursal, id } = req.params;
@@ -2117,7 +2341,7 @@ app.get("/api/sucursales/:sucursal", verificarSucursal, async (req, res) => {
 
 app.get(
   "/api/bases-datos/:sucursal",
-  soloAdministrador,
+  permitirRoles("ADMINISTRADOR", "AUDITOR"),
   verificarSucursal,
   async (req, res) => {
     const { sucursal } = req.params;
@@ -2182,7 +2406,7 @@ app.get("/api/configuracion/nodos", verificarAutenticacion, (req, res) => {
     n.id === req.usuario.id_sucursal
   ));
 });
-app.get("/api/monitoreo", soloAdministrador, async (req, res) => {
+app.get("/api/monitoreo", permitirRoles("ADMINISTRADOR", "AUDITOR"), async (req, res) => {
   const nodos = [
     {
       id: 1,
@@ -2252,7 +2476,7 @@ app.get("/api/monitoreo", soloAdministrador, async (req, res) => {
 
 app.get(
   "/api/auditoria/:sucursal",
-  soloAdministrador,
+  permitirRoles("ADMINISTRADOR", "AUDITOR"),
   verificarSucursal,
   async (req, res) => {
     const { sucursal } = req.params;

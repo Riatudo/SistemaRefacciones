@@ -107,3 +107,19 @@ las funcionalidades del sistema.
 
 Las credenciales y los respaldos privados no forman
 parte del repositorio.
+
+## Disponibilidad y recuperacion de nodos
+
+El backend maneja los errores de conexion de los pools PostgreSQL
+para evitar que el servidor termine al detener un contenedor.
+
+Si Teapa o Tacotalpa dejan de estar disponibles, el sistema
+permite consultar la informacion de los nodos restantes.
+
+Villahermosa constituye un punto unico de fallo para la
+autenticacion y las sesiones. Su desconexion afecta el acceso
+a las operaciones protegidas de todas las sucursales.
+
+Al restablecer los contenedores, el sistema puede recuperar
+las conexiones sin reiniciar el backend.
+
